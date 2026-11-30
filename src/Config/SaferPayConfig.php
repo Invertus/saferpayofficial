@@ -72,7 +72,6 @@ class SaferPayConfig
         self::PAYMENT_EPRZELEWY,
         self::PAYMENT_EPS,
         self::PAYMENT_IDEAL,
-        self::PAYMENT_INVOICE,
         self::PAYMENT_JCB,
         self::PAYMENT_MAESTRO,
         self::PAYMENT_MASTERCARD,
@@ -131,6 +130,14 @@ class SaferPayConfig
     const PAYMENT_REKA = 'REKA';
     const PAYMENT_WERO = 'WERO';
     const PAYMENT_GIFTCARD = 'GIFTCARD';
+
+    /**
+     * Methods a Saferpay terminal can still report but the payment page no longer accepts.
+     * Invoice was dropped from the payment page in API 1.51, so offering it fails every payment.
+     */
+    const UNSUPPORTED_PAYMENT_METHODS = [
+        self::PAYMENT_INVOICE,
+    ];
 
     const WALLET_PAYMENT_METHODS = [
         self::PAYMENT_APPLEPAY,
@@ -210,7 +217,6 @@ class SaferPayConfig
         self::PAYMENT_AMEX,
         self::PAYMENT_BANCONTACT,
         self::PAYMENT_DINERS,
-        self::PAYMENT_INVOICE,
         self::PAYMENT_JCB,
         self::PAYMENT_MAESTRO,
         self::PAYMENT_MASTERCARD,
@@ -513,5 +519,15 @@ class SaferPayConfig
     public static function isVersionAbove177()
     {
         return (bool) version_compare(_PS_VERSION_, '1.7.7', '>=');
+    }
+
+    /**
+     * @param string $paymentMethod
+     *
+     * @return bool
+     */
+    public static function isSupportedPaymentMethod($paymentMethod)
+    {
+        return !in_array($paymentMethod, self::UNSUPPORTED_PAYMENT_METHODS, true);
     }
 }

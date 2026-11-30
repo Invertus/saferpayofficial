@@ -100,7 +100,6 @@ $_MODULE['<{saferpayofficial}prestashop>legacytranslator_2c561672f804e764c57e7b9
 $_MODULE['<{saferpayofficial}prestashop>legacytranslator_338115dbcf7170acf3778ce159a7be1f'] = 'Blik';
 $_MODULE['<{saferpayofficial}prestashop>legacytranslator_38a0990639ad05a1b27bf5ea942867c5'] = 'Jcb';
 $_MODULE['<{saferpayofficial}prestashop>legacytranslator_45c9dae3fb949fd602d6abb4d3da1d7e'] = 'Myone';
-$_MODULE['<{saferpayofficial}prestashop>legacytranslator_466eadd40b3c10580e3ab4e8061161ce'] = 'Facture';
 $_MODULE['<{saferpayofficial}prestashop>legacytranslator_7c3aa59c6eb6c0d69ef4fc46ef3346c1'] = 'AccountToAccount';
 $_MODULE['<{saferpayofficial}prestashop>legacytranslator_7dc84e80983731eed44d822be0e12534'] = 'Googlepay';
 $_MODULE['<{saferpayofficial}prestashop>legacytranslator_84e5e5128d886ca0c340ee5a407eaf1c'] = 'Eps';

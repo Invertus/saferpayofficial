@@ -419,6 +419,10 @@ class AdminSaferPayOfficialSettingsController extends ModuleAdminController
                 continue;
             }
 
+            if (!SaferPayConfig::isSupportedPaymentMethod($method['name'])) {
+                continue;
+            }
+
             $paymentName = $method['name'];
             $success = $paymentCreation->updatePayment($paymentName, !empty($method['enabled'])) && $success;
             $success = $logoCreation->updateLogo($paymentName, !empty($method['showLogos'])) && $success;
@@ -791,6 +795,8 @@ class AdminSaferPayOfficialSettingsController extends ModuleAdminController
                 'context' => ['exception_class' => get_class($exception)],
             ]);
         }
+
+        $paymentMethods = array_values(array_diff($paymentMethods, SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS));
 
         /** @var SaferPayLogoRepository $logoRepository */
         $logoRepository = $this->module->getService(SaferPayLogoRepository::class);

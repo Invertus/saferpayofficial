@@ -24,6 +24,7 @@
 namespace Invertus\SaferPay\Service;
 
 use Exception;
+use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\Logger\LoggerInterface;
 use Invertus\SaferPay\Repository\SaferPayPaymentRepository;
 
@@ -103,6 +104,10 @@ class SaferPayStoredPaymentMethods
         $paymentMethods = [];
 
         foreach ($this->paymentRepository->getAllPaymentMethods() as $payment) {
+            if (!SaferPayConfig::isSupportedPaymentMethod($payment['name'])) {
+                continue;
+            }
+
             $currencies = empty($payment['currencies']) ? [] : explode(',', $payment['currencies']);
 
             $paymentMethods[$payment['name']] = [
