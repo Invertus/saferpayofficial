@@ -104,7 +104,6 @@ class SaferPayStoredPaymentMethods
         $paymentMethods = [];
 
         foreach ($this->paymentRepository->getAllPaymentMethods() as $payment) {
-            // A shop upgraded with such a method still has it stored until the next refresh.
             if (in_array($payment['name'], SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS, true)) {
                 continue;
             }
