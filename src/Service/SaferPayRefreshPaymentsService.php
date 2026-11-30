@@ -23,6 +23,7 @@
 
 namespace Invertus\SaferPay\Service;
 
+use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\Exception\Api\SaferPayApiException;
 use Exception;
 use Invertus\SaferPay\Logger\LoggerInterface;
@@ -146,6 +147,13 @@ class SaferPayRefreshPaymentsService
                 'Payment method "%s" is no longer available on the Saferpay account and was removed from this shop',
                 $paymentName
             );
+
+            if (in_array($paymentName, SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS, true)) {
+                $message = sprintf(
+                    'Payment method "%s" is no longer accepted by the Saferpay payment page and was removed from this shop',
+                    $paymentName
+                );
+            }
 
             if (empty($storedPayments[$paymentName]['active'])) {
                 $this->logger->notice($message, ['context' => []]);

@@ -79,6 +79,46 @@ class SaferPayRefreshPaymentsServiceTest extends TestCase
         $this->makeService($paymentRepository, $obtainPaymentMethods, $fieldRepository)->refreshPayments();
     }
 
+    public function testStoredInvoiceIsDroppedAndLoggedAsNoLongerAccepted()
+    {
+        $paymentRepository = $this->createMockWithMethods(
+            SaferPayPaymentRepository::class,
+            ['getAllPaymentMethods', 'truncateTable', 'insertPayment']
+        );
+        $paymentRepository->method('getAllPaymentMethods')->willReturn([
+            ['name' => 'VISA', 'active' => '1'],
+            ['name' => 'INVOICE', 'active' => '1'],
+        ]);
+        $paymentRepository->expects($this->once())
+            ->method('insertPayment')
+            ->with($this->callback(function ($payment) {
+                return $payment['name'] === 'VISA';
+            }));
+
+        $obtainPaymentMethods = $this->createMockWithMethods(
+            SaferPayObtainPaymentMethods::class,
+            ['obtainPaymentMethods']
+        );
+        $obtainPaymentMethods->method('obtainPaymentMethods')->willReturn([
+            'VISA' => ['paymentMethod' => 'VISA', 'logoUrl' => '', 'currencies' => ['CHF']],
+        ]);
+
+        $logger = $this->getMockBuilder(LoggerInterface::class)->getMock();
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with($this->stringContains('"INVOICE" is no longer accepted by the Saferpay payment page'));
+
+        $service = new SaferPayRefreshPaymentsService(
+            $paymentRepository,
+            $obtainPaymentMethods,
+            $this->createMockWithMethods(SaferPayRestrictionRepository::class, []),
+            $this->mockFieldRepository([]),
+            $logger
+        );
+
+        $service->refreshPayments();
+    }
+
     private function makeService($paymentRepository, $obtainPaymentMethods, $fieldRepository)
     {
         return new SaferPayRefreshPaymentsService(

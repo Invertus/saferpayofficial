@@ -419,6 +419,10 @@ class AdminSaferPayOfficialSettingsController extends ModuleAdminController
                 continue;
             }
 
+            if (in_array($method['name'], SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS, true)) {
+                continue;
+            }
+
             $paymentName = $method['name'];
             $success = $paymentCreation->updatePayment($paymentName, !empty($method['enabled'])) && $success;
             $success = $logoCreation->updateLogo($paymentName, !empty($method['showLogos'])) && $success;
@@ -781,7 +785,10 @@ class AdminSaferPayOfficialSettingsController extends ModuleAdminController
             // Account unreachable (bad credentials / offline): keep the last-known stored
             // list rather than wiping the page. Credential validity is surfaced separately
             // on the Credentials tab. Never clears stored configuration.
-            $paymentMethods = array_column($paymentRepository->getAllPaymentMethodsNames(), 'name');
+            $paymentMethods = array_values(array_diff(
+                array_column($paymentRepository->getAllPaymentMethodsNames(), 'name'),
+                SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS
+            ));
 
             $this->paymentMethodsFetchFailed = true;
 
