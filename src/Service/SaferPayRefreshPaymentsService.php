@@ -143,17 +143,11 @@ class SaferPayRefreshPaymentsService
         $removedPayments = array_diff(array_keys($storedPayments), $paymentNamesFromAPI);
 
         foreach ($removedPayments as $paymentName) {
-            $message = sprintf(
-                'Payment method "%s" is no longer available on the Saferpay account and was removed from this shop',
-                $paymentName
-            );
+            $reason = SaferPayConfig::isSupportedPaymentMethod($paymentName)
+                ? 'is no longer available on the Saferpay account'
+                : 'is no longer accepted by the Saferpay payment page';
 
-            if (in_array($paymentName, SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS, true)) {
-                $message = sprintf(
-                    'Payment method "%s" is no longer accepted by the Saferpay payment page and was removed from this shop',
-                    $paymentName
-                );
-            }
+            $message = sprintf('Payment method "%s" %s and was removed from this shop', $paymentName, $reason);
 
             if (empty($storedPayments[$paymentName]['active'])) {
                 $this->logger->notice($message, ['context' => []]);

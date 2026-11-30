@@ -419,7 +419,7 @@ class AdminSaferPayOfficialSettingsController extends ModuleAdminController
                 continue;
             }
 
-            if (in_array($method['name'], SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS, true)) {
+            if (!SaferPayConfig::isSupportedPaymentMethod($method['name'])) {
                 continue;
             }
 

@@ -84,7 +84,7 @@ class SaferPayObtainPaymentMethods
             foreach ($paymentMethodsObject->PaymentMethods as $paymentMethodObject) {
                 $paymentNotation = $this->saferPayPaymentNotation->getShortName($paymentMethodObject->PaymentMethod);
 
-                if (in_array($paymentNotation, SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS, true)) {
+                if (!SaferPayConfig::isSupportedPaymentMethod($paymentNotation)) {
                     continue;
                 }
 

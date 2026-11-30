@@ -104,7 +104,7 @@ class SaferPayStoredPaymentMethods
         $paymentMethods = [];
 
         foreach ($this->paymentRepository->getAllPaymentMethods() as $payment) {
-            if (in_array($payment['name'], SaferPayConfig::UNSUPPORTED_PAYMENT_METHODS, true)) {
+            if (!SaferPayConfig::isSupportedPaymentMethod($payment['name'])) {
                 continue;
             }
 

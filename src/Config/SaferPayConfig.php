@@ -520,4 +520,14 @@ class SaferPayConfig
     {
         return (bool) version_compare(_PS_VERSION_, '1.7.7', '>=');
     }
+
+    /**
+     * @param string $paymentMethod
+     *
+     * @return bool
+     */
+    public static function isSupportedPaymentMethod($paymentMethod)
+    {
+        return !in_array($paymentMethod, self::UNSUPPORTED_PAYMENT_METHODS, true);
+    }
 }
