@@ -49,6 +49,10 @@ class SaferPayNotificationFailureClassifierTest extends TestCase
             // the payer may try again later, but this transaction stays declined
             'soft decline the payer may retry' => ['TRANSACTION_DECLINED', 'RETRY'],
             'no error body' => [null, null],
+            // no retry can succeed for these, so they close the order as before
+            'token expired' => ['TOKEN_EXPIRED', null],
+            'token invalid' => ['TOKEN_INVALID', null],
+            'payer never started the payment' => ['TRANSACTION_NOT_STARTED', null],
         ];
     }
 
@@ -69,9 +73,6 @@ class SaferPayNotificationFailureClassifierTest extends TestCase
             'gateway error without body' => [502, null],
             'service unavailable' => [503, null],
             'internal error answered as 402' => [402, 'INTERNAL_ERROR'],
-            'payer has not finished yet' => [402, 'TRANSACTION_NOT_STARTED'],
-            'token expired' => [402, 'TOKEN_EXPIRED'],
-            'token invalid' => [402, 'TOKEN_INVALID'],
             'wrong merchant credentials' => [401, 'AUTHENTICATION_FAILED'],
             'access denied' => [403, 'PERMISSION_DENIED'],
             'invalid request' => [400, 'VALIDATION_FAILED'],
@@ -100,10 +101,34 @@ class SaferPayNotificationFailureClassifierTest extends TestCase
         $this->assertFalse($classifier->isDefinitiveDecline(new SaferPayApiException('Failed to initialize payment API', SaferPayApiException::INITIALIZE)));
     }
 
+    /**
+     * @dataProvider otherCallProvider
+     */
+    public function testA402FromAnotherCallThanTheAssertIsNotADecline($code, $message)
+    {
+        $classifier = new SaferPayNotificationFailureClassifier();
+        $apiFailure = SaferPayApiException::fromResponse('Initialize API failed', SaferPayApiException::INITIALIZE, 402, (object) ['ErrorName' => 'TRANSACTION_IN_WRONG_STATE']);
+
+        $this->assertFalse($classifier->isDefinitiveDecline(SaferPayApiException::wrap($apiFailure, $message, $code)));
+    }
+
+    public function otherCallProvider()
+    {
+        return [
+            'cancel' => [SaferPayApiException::CANCEL, 'Cancel API failed'],
+            'capture' => [SaferPayApiException::CAPTURE, 'Capture API failed'],
+            'initialize' => [SaferPayApiException::INITIALIZE, 'Failed to initialize payment API'],
+        ];
+    }
+
     public function testItFindsSaferpaysAnswerBehindAnotherException()
     {
         $classifier = new SaferPayNotificationFailureClassifier();
-        $declined = SaferPayApiException::fromResponse('Initialize API failed', SaferPayApiException::INITIALIZE, 402, (object) ['ErrorName' => 'TRANSACTION_DECLINED']);
+        $declined = SaferPayApiException::wrap(
+            SaferPayApiException::fromResponse('Initialize API failed', SaferPayApiException::INITIALIZE, 402, (object) ['ErrorName' => 'TRANSACTION_DECLINED']),
+            'Assert API failed',
+            SaferPayApiException::ASSERT
+        );
 
         $this->assertTrue($classifier->isDefinitiveDecline(new \RuntimeException('Notification failed', 0, $declined)));
     }

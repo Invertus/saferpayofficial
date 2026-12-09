@@ -48,17 +48,18 @@ class SaferPayNotificationFailureClassifier
     const HTTP_REQUESTED_ACTION_FAILED = 402;
 
     /**
-     * Error names that can come with a failed assert without the payment itself having failed.
+     * Error names that can come with a failed assert without the payment itself having failed, and
+     * that a later notification can still get past.
+     *
+     * TOKEN_EXPIRED, TOKEN_INVALID and TRANSACTION_NOT_STARTED are deliberately left out: no retry can
+     * ever succeed for them, and Saferpay advises closing a payment that has no final result after
+     * an hour, so the order is marked failed as before rather than left awaiting payment for good.
      */
     const ERROR_NAMES_NOT_DECLINING_PAYMENT = [
         // Saferpay's own failure, documented with "Try again".
         'INTERNAL_ERROR',
-        // The payer has not finished yet, there is no final result.
-        'TRANSACTION_NOT_STARTED',
-        // The module cannot read the outcome any more, but that says nothing about the payment.
-        'TOKEN_EXPIRED',
-        'TOKEN_INVALID',
-        // Problems with the merchant's account or the module's request, not with the payment.
+        // Problems with the merchant's account or the module's request, which the merchant can fix
+        // before Saferpay's next attempt.
         'AUTHENTICATION_FAILED',
         'PERMISSION_DENIED',
         'VALIDATION_FAILED',
@@ -78,7 +79,7 @@ class SaferPayNotificationFailureClassifier
         $apiException = $this->findSaferPayAnswer($exception);
 
         if ($apiException === null) {
-            // No answer from Saferpay at all (timeout, connection error) or a failure in the shop.
+            // No answer to the assert (timeout, connection error), or a failure elsewhere.
             return false;
         }
 
@@ -90,16 +91,22 @@ class SaferPayNotificationFailureClassifier
     }
 
     /**
+     * Only the assert reports the payment's outcome. A 402 from another call, such as a cancel or
+     * a capture, says that call failed, not that the payment was declined.
+     *
      * @param \Exception $exception
      *
-     * @return SaferPayApiException|null the first exception in the chain carrying Saferpay's answer
+     * @return SaferPayApiException|null the first exception in the chain carrying Saferpay's answer to the assert
      */
     private function findSaferPayAnswer(\Exception $exception)
     {
         $current = $exception;
 
         while ($current !== null) {
-            if ($current instanceof SaferPayApiException && $current->getHttpStatusCode() !== null) {
+            if ($current instanceof SaferPayApiException
+                && $current->getCode() === SaferPayApiException::ASSERT
+                && $current->getHttpStatusCode() !== null
+            ) {
                 return $current;
             }
 

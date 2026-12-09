@@ -91,6 +91,10 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
         ));
 
         if (!$lockResult->isSuccessful()) {
+            // Another request (usually the shopper's return) is handling this payment. Answer with an
+            // error so Saferpay checks again later: by then it is done, or it failed and needs this call.
+            http_response_code(409);
+
             die($this->module->l('Lock already exists', self::FILE_NAME));
         }
 
@@ -194,7 +198,9 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                     && SaferPayConfig::supportsOrderCapture($order->payment)
                     && $transactionStatus !== TransactionStatus::CAPTURED
                 ) {
-                    $this->captureKeepingAuthorization($order, $logger);
+                    if (!$this->captureKeepingAuthorization($order, $logger)) {
+                        die($this->module->l('Liability shift is false, capture failed, order left authorized', self::FILE_NAME));
+                    }
 
                     $logger->debug(sprintf('%s - Liability shift is false, capturing order', self::FILE_NAME), [
                         'context' => [
@@ -243,6 +249,23 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
         } catch (Exception $e) {
             /** @var SaferPayNotificationFailureClassifier $failureClassifier */
             $failureClassifier = $this->module->getService(SaferPayNotificationFailureClassifier::class);
+
+            if (!$failureClassifier->isDefinitiveDecline($e) && $processedGuard->isProcessed($cartId)) {
+                // The payment was confirmed and the order already processed, then a later step failed
+                // (e.g. cancelling a payment without liability shift). A new notification would stop at the
+                // processed check, so keep the order as it is and leave the step to the merchant.
+                $logger->error(sprintf('%s - Payment is authorized but a follow-up step failed, it has to be done manually', self::FILE_NAME), [
+                    'context' => [
+                        'cart_id' => $cartId,
+                        'id_order' => (int) Order::getIdByCartId($cartId),
+                    ],
+                    'exceptions' => ExceptionUtility::getExceptions($e),
+                ]);
+
+                $this->releaseLock();
+
+                die($this->module->l('Payment authorized, follow-up step failed', self::FILE_NAME));
+            }
 
             if (!$failureClassifier->isDefinitiveDecline($e)) {
                 // Saferpay did not say the payment failed: it may be unavailable for a moment, or the shop
@@ -328,6 +351,8 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
      *
      * @param Order $order
      * @param LoggerInterface $logger
+     *
+     * @return bool whether the capture went through
      */
     private function captureKeepingAuthorization(Order $order, LoggerInterface $logger)
     {
@@ -336,6 +361,8 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
 
         try {
             $orderStatusService->capture($order);
+
+            return true;
         } catch (Exception $e) {
             $logger->error(sprintf('%s - Capture failed, order stays authorized and can be captured manually', self::FILE_NAME), [
                 'context' => [
@@ -343,6 +370,8 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                 ],
                 'exceptions' => ExceptionUtility::getExceptions($e),
             ]);
+
+            return false;
         }
     }
 
