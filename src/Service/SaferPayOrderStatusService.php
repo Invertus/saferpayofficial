@@ -171,7 +171,7 @@ class SaferPayOrderStatusService
                 'exceptions' => ExceptionUtility::getExceptions($e),
             ]);
 
-            throw new SaferPayApiException('Capture API failed', SaferPayApiException::CAPTURE);
+            throw SaferPayApiException::wrap($e, 'Capture API failed', SaferPayApiException::CAPTURE);
         }
 
         $assertId = $this->orderRepository->getAssertIdBySaferPayOrderId($saferPayOrder->id);

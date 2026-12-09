@@ -291,7 +291,12 @@ class ApiRequest
                 'response' => $response->body,
             ]);
 
-            throw new SaferPayApiException(sprintf('Initialize API failed: %s', $response->raw_body), SaferPayApiException::INITIALIZE);
+            throw SaferPayApiException::fromResponse(
+                sprintf('Initialize API failed: %s', $response->raw_body),
+                SaferPayApiException::INITIALIZE,
+                $response->code,
+                $response->body
+            );
         }
     }
 }

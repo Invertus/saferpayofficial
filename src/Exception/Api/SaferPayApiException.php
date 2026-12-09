@@ -42,4 +42,111 @@ class SaferPayApiException extends RuntimeException
     const REFUND = 4;
 
     const ASSERT = 5;
+
+    /**
+     * HTTP status Saferpay answered with, or null when no answer was received (e.g. a timeout).
+     *
+     * @var int|null
+     */
+    private $httpStatusCode;
+
+    /**
+     * Saferpay's ErrorName, which Saferpay documents as stable and safe to attach logic to.
+     *
+     * @var string|null
+     */
+    private $errorName;
+
+    /**
+     * Saferpay's Behavior: DO_NOT_RETRY, RETRY, RETRY_LATER or OTHER_MEANS.
+     *
+     * @var string|null
+     */
+    private $behavior;
+
+    /**
+     * @param string $message
+     * @param int $code
+     * @param int $httpStatusCode
+     * @param mixed $responseBody the decoded error body, an object when Saferpay sent JSON
+     *
+     * @return static
+     */
+    public static function fromResponse($message, $code, $httpStatusCode, $responseBody)
+    {
+        $exception = new static($message, $code);
+        $exception->httpStatusCode = (int) $httpStatusCode;
+
+        if (is_object($responseBody)) {
+            $exception->errorName = isset($responseBody->ErrorName) && is_string($responseBody->ErrorName)
+                ? $responseBody->ErrorName
+                : null;
+            $exception->behavior = isset($responseBody->Behavior) && is_string($responseBody->Behavior)
+                ? $responseBody->Behavior
+                : null;
+        }
+
+        return $exception;
+    }
+
+    /**
+     * Rethrows a lower level failure under a caller specific code, keeping what Saferpay answered,
+     * so callers can still tell a declined payment from Saferpay being unavailable.
+     *
+     * @param \Exception $previous
+     * @param string $message
+     * @param int $code
+     *
+     * @return static
+     */
+    public static function wrap(\Exception $previous, $message, $code)
+    {
+        $exception = new static($message, $code, $previous);
+
+        if ($previous instanceof self) {
+            $exception->httpStatusCode = $previous->getHttpStatusCode();
+            $exception->errorName = $previous->getErrorName();
+            $exception->behavior = $previous->getBehavior();
+        }
+
+        return $exception;
+    }
+
+    /**
+     * @return int|null
+     */
+    public function getHttpStatusCode()
+    {
+        return $this->httpStatusCode;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getErrorName()
+    {
+        return $this->errorName;
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getBehavior()
+    {
+        return $this->behavior;
+    }
+
+    /**
+     * Read by ExceptionUtility, so the module logs show what Saferpay answered.
+     *
+     * @return array
+     */
+    public function getContext()
+    {
+        return [
+            'http_status_code' => $this->httpStatusCode,
+            'error_name' => $this->errorName,
+            'behavior' => $this->behavior,
+        ];
+    }
 }
