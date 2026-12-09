@@ -70,11 +70,11 @@ class SaferPayApiException extends RuntimeException
      * @param int $httpStatusCode
      * @param mixed $responseBody the decoded error body, an object when Saferpay sent JSON
      *
-     * @return static
+     * @return self
      */
     public static function fromResponse($message, $code, $httpStatusCode, $responseBody)
     {
-        $exception = new static($message, $code);
+        $exception = new self($message, $code);
         $exception->httpStatusCode = (int) $httpStatusCode;
 
         if (is_object($responseBody)) {
@@ -97,11 +97,11 @@ class SaferPayApiException extends RuntimeException
      * @param string $message
      * @param int $code
      *
-     * @return static
+     * @return self
      */
     public static function wrap(\Exception $previous, $message, $code)
     {
-        $exception = new static($message, $code, $previous);
+        $exception = new self($message, $code, $previous);
 
         if ($previous instanceof self) {
             $exception->httpStatusCode = $previous->getHttpStatusCode();
