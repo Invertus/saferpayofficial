@@ -92,7 +92,7 @@ class AssertService
                 $assertRequest->getAsArray()
             );
         } catch (Exception $e) {
-            throw new SaferPayApiException('Assert API failed', SaferPayApiException::ASSERT);
+            throw SaferPayApiException::wrap($e, 'Assert API failed', SaferPayApiException::ASSERT);
         }
     }
 

@@ -171,7 +171,7 @@ class SaferPayOrderStatusService
                 'exceptions' => ExceptionUtility::getExceptions($e),
             ]);
 
-            throw new SaferPayApiException('Capture API failed', SaferPayApiException::CAPTURE);
+            throw SaferPayApiException::wrap($e, 'Capture API failed', SaferPayApiException::CAPTURE);
         }
 
         $assertId = $this->orderRepository->getAssertIdBySaferPayOrderId($saferPayOrder->id);
@@ -235,7 +235,7 @@ class SaferPayOrderStatusService
                 'exceptions' => ExceptionUtility::getExceptions($e),
             ]);
 
-            throw new SaferPayApiException('Cancel API failed', SaferPayApiException::CANCEL);
+            throw SaferPayApiException::wrap($e, 'Cancel API failed', SaferPayApiException::CANCEL);
         }
         $order->setCurrentState(_SAFERPAY_PAYMENT_CANCELED_);
         $order->update();
