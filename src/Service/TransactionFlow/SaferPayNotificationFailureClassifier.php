@@ -58,11 +58,17 @@ class SaferPayNotificationFailureClassifier
     const ERROR_NAMES_NOT_DECLINING_PAYMENT = [
         // Saferpay's own failure, documented with "Try again".
         'INTERNAL_ERROR',
+        // The acquirer or processor could not be reached or answered unexpectedly. On a timeout Saferpay
+        // documents that an authorization may exist without Saferpay knowing about it.
+        'COMMUNICATION_FAILED',
+        'COMMUNICATION_TIMEOUT',
+        'UNEXPECTED_ERROR_BY_ACQUIRER',
         // Problems with the merchant's account or the module's request, which the merchant can fix
         // before Saferpay's next attempt.
         'AUTHENTICATION_FAILED',
         'PERMISSION_DENIED',
         'VALIDATION_FAILED',
+        'NO_CREDITS_AVAILABLE',
     ];
 
     /**

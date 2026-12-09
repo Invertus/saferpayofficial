@@ -76,6 +76,11 @@ class SaferPayNotificationFailureClassifierTest extends TestCase
             'wrong merchant credentials' => [401, 'AUTHENTICATION_FAILED'],
             'access denied' => [403, 'PERMISSION_DENIED'],
             'invalid request' => [400, 'VALIDATION_FAILED'],
+            // Saferpay: "It's possible that an authorization was created, but Saferpay is not able to know this"
+            'acquirer timeout' => [402, 'COMMUNICATION_TIMEOUT'],
+            'processor unreachable' => [402, 'COMMUNICATION_FAILED'],
+            'unexpected acquirer error' => [402, 'UNEXPECTED_ERROR_BY_ACQUIRER'],
+            'merchant out of transaction credits' => [402, 'NO_CREDITS_AVAILABLE'],
         ];
     }
 

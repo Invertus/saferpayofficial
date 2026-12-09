@@ -25,6 +25,7 @@ use Invertus\SaferPay\Api\Enum\TransactionStatus;
 use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\Controller\AbstractSaferPayController;
 use Invertus\SaferPay\Core\Payment\DTO\CheckoutData;
+use Invertus\SaferPay\Exception\Api\SaferPayApiException;
 use Invertus\SaferPay\Logger\LoggerInterface;
 use Invertus\SaferPay\Processor\CheckoutProcessor;
 use Invertus\SaferPay\Repository\SaferPayOrderRepository;
@@ -91,9 +92,9 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
         ));
 
         if (!$lockResult->isSuccessful()) {
-            // Another request (usually the shopper's return) is handling this payment. Answer with an
-            // error so Saferpay checks again later: by then it is done, or it failed and needs this call.
-            http_response_code(409);
+            // Another request (usually the shopper's return) is handling this payment, or locking failed.
+            // Answer with an error so Saferpay checks again later: by then it is done, or it needs this call.
+            http_response_code($lockResult->getStatusCode());
 
             die($this->module->l('Lock already exists', self::FILE_NAME));
         }
@@ -363,7 +364,13 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
             $orderStatusService->capture($order);
 
             return true;
-        } catch (Exception $e) {
+        } catch (SaferPayApiException $e) {
+            // Only the capture call itself failing leaves the money uncaptured. A failure after it went
+            // through is handled by the caller as a failed follow-up step.
+            if ($e->getCode() !== SaferPayApiException::CAPTURE) {
+                throw $e;
+            }
+
             $logger->error(sprintf('%s - Capture failed, order stays authorized and can be captured manually', self::FILE_NAME), [
                 'context' => [
                     'id_order' => $order->id,
