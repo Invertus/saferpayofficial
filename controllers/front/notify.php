@@ -24,6 +24,7 @@
 use Invertus\SaferPay\Api\Enum\TransactionStatus;
 use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\Controller\AbstractSaferPayController;
+use Invertus\SaferPay\Core\Order\Verification\IsOrderAwaitingPayment;
 use Invertus\SaferPay\Core\Payment\DTO\CheckoutData;
 use Invertus\SaferPay\Logger\LoggerInterface;
 use Invertus\SaferPay\Processor\CheckoutProcessor;
@@ -98,9 +99,10 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
 
         $order = new Order(Order::getIdByCartId($cartId));
 
-        $awaitingState = \Configuration::get(SaferPayConfig::SAFERPAY_ORDER_STATE_CHOICE_AWAITING_PAYMENT);
+        /** @var IsOrderAwaitingPayment $isOrderAwaitingPayment */
+        $isOrderAwaitingPayment = $this->module->getService(IsOrderAwaitingPayment::class);
 
-        if ($cartAdapter->orderExists($cartId) && $order->getCurrentState() != $awaitingState && $order->payment != SaferPayConfig::PAYMENT_ACCOUNTTOACCOUNT) {
+        if ($cartAdapter->orderExists($cartId) && !$isOrderAwaitingPayment->verify($order->getCurrentState(), $order->module) && $order->payment != SaferPayConfig::PAYMENT_ACCOUNTTOACCOUNT) {
             $logger->debug(sprintf('%s - Order already created. Dying.', self::FILE_NAME), [
                 'context' => [
                     'id_order' => $order->id,
