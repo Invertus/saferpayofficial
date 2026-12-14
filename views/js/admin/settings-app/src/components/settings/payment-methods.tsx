@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Wallet, ChevronDown, Search, Loader2 } from 'lucide-react'
+import { Wallet, ChevronDown, Search, Loader2, TriangleAlert } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useSettings } from '@/context/settings-context'
 import { toast } from '@/hooks/use-toast'
@@ -320,6 +320,13 @@ export function PaymentMethods() {
                     </div>
                   </div>
                 </div>
+
+                {method.enabled && (method.countries.length === 0 || method.currencies.length === 0) && (
+                  <p role="status" className="sp-mt-2 sp-flex sp-items-center sp-gap-2 sp-text-xs sp-text-amber-700">
+                    <TriangleAlert className="sp-h-3.5 sp-w-3.5 sp-shrink-0" aria-hidden="true" />
+                    {t('hiddenAtCheckout')}
+                  </p>
+                )}
               </div>
             ))}
 

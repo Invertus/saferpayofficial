@@ -322,6 +322,7 @@ $_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_b9c123b116bbc
 $_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_bab122fe210f2985120c653233a7bb09'] = 'Legen Sie fest, wie Karten im Checkout angezeigt und gruppiert werden.';
 $_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_c3987e4cac14a8456515f0d200da04ee'] = 'Alle Länder';
 $_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_9c7f56d70e922a61254366964c01c64a'] = 'Alle Währungen';
+$_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_ad9adddfbfe392523405ddd87bbbc8fb'] = 'Wird im Checkout nicht angezeigt: Wählen Sie mindestens ein Land und eine Währung.';
 $_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_bc878e0316f10916dcdea04c1ddebfad'] = 'Länder auswählen';
 $_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_bcfaccebf745acfd5e75351095a5394a'] = 'Deaktivieren';
 $_MODULE['<{saferpayofficial}prestashop>settingstranslationservice_be34f05f837d8dba4134095129ee3c06'] = 'Gestaltung';
