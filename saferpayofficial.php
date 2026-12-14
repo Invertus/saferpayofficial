@@ -457,7 +457,6 @@ Thank you for your patience!');
             $sendOrderConfirmationEmailAction = $this->getService(SendOrderConfirmationEmailAction::class);
             $sendOrderConfirmationEmailAction->run($order, (int) $params['newOrderStatus']->id);
         } catch (\Throwable $e) {
-            // Runs inside the order state change, so nothing may be thrown from here
             PrestaShopLogger::addLog(
                 sprintf('%s - order confirmation email not sent: %s', $this->name, $e->getMessage()),
                 3,

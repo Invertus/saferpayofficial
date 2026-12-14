@@ -69,7 +69,6 @@ class SaferPayMailService
      */
     public function sendOrderConfMail(Order $order, $orderStateId)
     {
-        // Sent from the notification or a back office request, so the shopper's language is not the context one
         $contextLanguage = $this->context->language;
         $this->context->language = new \Language((int) $order->id_lang);
 
@@ -273,9 +272,6 @@ class SaferPayMailService
         ];
     }
 
-    /**
-     * The order already holds its cart rules (validateOrder() applied them), so they are only read here.
-     */
     private function getCartRuleList(Order $order, Currency $currency)
     {
         $cart_rules_list = [];

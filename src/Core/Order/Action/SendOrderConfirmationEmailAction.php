@@ -34,10 +34,6 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-/**
- * Orders are created in the awaiting payment state, so the order confirmation PrestaShop sends
- * from validateOrder() is held back and sent from here once Saferpay has authorized or captured.
- */
 class SendOrderConfirmationEmailAction
 {
     const MODULE_NAME = 'saferpayofficial';
