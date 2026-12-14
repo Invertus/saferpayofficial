@@ -424,15 +424,14 @@ class AdminSaferPayOfficialSettingsController extends ModuleAdminController
             $success = $logoCreation->updateLogo($paymentName, !empty($method['showLogos'])) && $success;
 
             try {
-                $countries = isset($method['countries']) ? $method['countries'] : [];
-                $currencies = isset($method['currencies']) ? $method['currencies'] : [];
-
-                if (empty($countries)) {
-                    $countries = [SaferPayRestrictionCreator::RESTRICTION_ALL];
-                }
-                if (empty($currencies)) {
-                    $currencies = [SaferPayRestrictionCreator::RESTRICTION_ALL];
-                }
+                // An empty list is a stored state (the method is hidden at checkout), so it is
+                // kept as sent. Only a request without the list falls back to "all".
+                $countries = isset($method['countries']) && is_array($method['countries'])
+                    ? $method['countries']
+                    : [SaferPayRestrictionCreator::RESTRICTION_ALL];
+                $currencies = isset($method['currencies']) && is_array($method['currencies'])
+                    ? $method['currencies']
+                    : [SaferPayRestrictionCreator::RESTRICTION_ALL];
 
                 $success = $restrictionCreator->updateRestriction(
                     $paymentName,
