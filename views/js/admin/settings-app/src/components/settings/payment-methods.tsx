@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Wallet, ChevronDown, Search, Loader2, TriangleAlert } from 'lucide-react'
+import { Wallet, ChevronDown, Search, Loader2, AlertCircle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useSettings } from '@/context/settings-context'
 import { toast } from '@/hooks/use-toast'
@@ -32,6 +32,10 @@ function enableUpdates(method: PaymentMethodData, enabled: boolean): Partial<Pay
   }
 }
 
+function isHiddenAtCheckout(method: PaymentMethodData): boolean {
+  return method.enabled && (method.countries.length === 0 || method.currencies.length === 0)
+}
+
 function MultiSelect({
   options,
   selected,
@@ -54,14 +58,13 @@ function MultiSelect({
     [options, search],
   )
 
-  // Older PrestaShop versions return the stored ids as strings, so compare them as numbers.
-  const selectedIds = useMemo(() => selected.map(Number), [selected])
+  const optionIds = useMemo(() => new Set(options.map((o) => o.id)), [options])
 
-  const isAll = selectedIds.includes(ALL_VALUE)
+  const isAll = selected.includes(ALL_VALUE)
 
   const validSelected = useMemo(
-    () => selectedIds.filter((s) => s !== ALL_VALUE && options.some((o) => o.id === s)),
-    [selectedIds, options],
+    () => selected.filter((s) => s !== ALL_VALUE && optionIds.has(s)),
+    [selected, optionIds],
   )
 
   const toggle = useCallback(
@@ -70,14 +73,13 @@ function MultiSelect({
         onChange([ALL_VALUE])
         return
       }
-      const base = isAll ? [] : selectedIds
+      const base = isAll ? [] : selected
       const next = base.includes(value)
         ? base.filter((s) => s !== value)
         : [...base, value]
-      const hasVisibleSelection = next.some((s) => options.some((o) => o.id === s))
-      onChange(hasVisibleSelection ? next : [ALL_VALUE])
+      onChange(next.some((s) => optionIds.has(s)) ? next : [ALL_VALUE])
     },
-    [selectedIds, isAll, options, onChange],
+    [selected, isAll, optionIds, onChange],
   )
 
   return (
@@ -321,11 +323,11 @@ export function PaymentMethods() {
                   </div>
                 </div>
 
-                {method.enabled && (method.countries.length === 0 || method.currencies.length === 0) && (
-                  <p role="status" className="sp-mt-2 sp-flex sp-items-center sp-gap-2 sp-text-xs sp-text-amber-700">
-                    <TriangleAlert className="sp-h-3.5 sp-w-3.5 sp-shrink-0" aria-hidden="true" />
-                    {t('hiddenAtCheckout')}
-                  </p>
+                {isHiddenAtCheckout(method) && (
+                  <div role="status" className="sp-mt-3 sp-flex sp-items-center sp-gap-2 sp-rounded-lg sp-px-4 sp-py-2 sp-text-sm sp-bg-amber-50 sp-text-amber-800 sp-border sp-border-amber-200">
+                    <AlertCircle className="sp-h-4 sp-w-4 sp-shrink-0" aria-hidden="true" />
+                    <span>{t('hiddenAtCheckout')}</span>
+                  </div>
                 )}
               </div>
             ))}
