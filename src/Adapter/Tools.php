@@ -156,7 +156,7 @@ class Tools
             $context = $context ?: PrestashopContext::getContext();
             $currency = $currency ?: $context->currency;
 
-            $contextLocale = PrestashopTools::getContextLocale($currency);
+            $contextLocale = PrestashopTools::getContextLocale($context);
 
             $currencyCode = is_array($currency) ? $currency['iso_code'] : $currency->iso_code;
 

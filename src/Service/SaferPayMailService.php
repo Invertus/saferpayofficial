@@ -26,7 +26,10 @@ namespace Invertus\SaferPay\Service;
 use Address;
 use Configuration;
 use Context;
+use Currency;
+use Invertus\SaferPay\Adapter\Tools as ToolsAdapter;
 use Invertus\SaferPay\Config\SaferPayConfig;
+use Invertus\SaferPay\Utility\VersionUtility;
 use Mail;
 use Module;
 use Order;
@@ -47,10 +50,13 @@ class SaferPayMailService
     private $context;
     /** @var \SaferPayOfficial  */
     private $module;
+    /** @var ToolsAdapter */
+    private $tools;
 
-    public function __construct(\SaferPayOfficial $module)
+    public function __construct(\SaferPayOfficial $module, ToolsAdapter $tools)
     {
         $this->module = $module;
+        $this->tools = $tools;
         $this->context = Context::getContext();
     }
 
@@ -63,8 +69,17 @@ class SaferPayMailService
      */
     public function sendOrderConfMail(Order $order, $orderStateId)
     {
-        $data = $this->getOrderConfData($order, $orderStateId);
-        $fileAttachment = $this->getFileAttachment($orderStateId, $order);
+        // Sent from the notification or a back office request, so the shopper's language is not the context one
+        $contextLanguage = $this->context->language;
+        $this->context->language = new \Language((int) $order->id_lang);
+
+        try {
+            $data = $this->getOrderConfData($order);
+            $fileAttachment = $this->getFileAttachment($orderStateId, $order);
+        } finally {
+            $this->context->language = $contextLanguage;
+        }
+
         $customer = $order->getCustomer();
 
         Mail::Send(
@@ -113,35 +128,33 @@ class SaferPayMailService
         );
     }
 
-    private function getOrderConfData(Order $order, $orderStateId)
+    private function getOrderConfData(Order $order)
     {
+        $currency = new Currency((int) $order->id_currency);
         $virtual_product = true;
         $carrier = new \Carrier($order->id_carrier);
         $customer = $order->getCustomer();
 
+        $taxExcluded = PS_TAX_EXC == Product::getTaxCalculationMethod((int) $order->id_customer);
+
         $product_var_tpl_list = [];
         foreach ($order->getProducts() as $product) {
-            $specific_price = null;
-            /* @phpstan-ignore-next-line */
-            $price = Product::getPriceStatic((int) $product['id_product'], false, ($product['product_attribute_id'] ? (int) $product['product_attribute_id'] : null), 6, null, false, true, $product['product_quantity'], false, (int) $order->id_customer, (int) $order->id_cart, (int) $order->{Configuration::get('PS_TAX_ADDRESS_TYPE')}, $specific_price, true, true, null, true, $product['id_customization']);
-            /* @phpstan-ignore-next-line */
-            $price_wt = Product::getPriceStatic((int) $product['id_product'], true, ($product['product_attribute_id'] ? (int) $product['product_attribute_id'] : null), 2, null, false, true, $product['product_quantity'], false, (int) $order->id_customer, (int) $order->id_cart, (int) $order->{Configuration::get('PS_TAX_ADDRESS_TYPE')}, $specific_price, true, true, null, true, $product['id_customization']);
-
-            $product_price = PS_TAX_EXC == Product::getTaxCalculationMethod() ? Tools::ps_round($price, 2) : $price_wt;
+            $product_price = (float) ($taxExcluded ? $product['unit_price_tax_excl'] : $product['unit_price_tax_incl']);
+            $product_total = (float) ($taxExcluded ? $product['total_price_tax_excl'] : $product['total_price_tax_incl']);
 
             $attribute = $this->getProductAttribute((int) $product['product_attribute_id'], $this->context->language->id);
             $product_var_tpl = [
                 'id_product' => $product['id_product'],
                 'reference' => $product['reference'],
                 'name' => $product['product_name'] . (\Validate::isLoadedObject($attribute) ? ' - ' . $attribute->name : ''),
-                'price' => Tools::displayPrice($product_price * $product['product_quantity'], $this->context->currency, false),
+                'price' => $this->formatPrice($product_total, $currency),
                 'quantity' => $product['product_quantity'],
                 'customization' => [],
             ];
 
             if (isset($product['price']) && $product['price']) {
-                $product_var_tpl['unit_price'] = Tools::displayPrice($product_price, $this->context->currency, false);
-                $product_var_tpl['unit_price_full'] = Tools::displayPrice($product_price, $this->context->currency, false)
+                $product_var_tpl['unit_price'] = $this->formatPrice($product_price, $currency);
+                $product_var_tpl['unit_price_full'] = $this->formatPrice($product_price, $currency)
                     . ' ' . $product['unity'];
             } else {
                 $product_var_tpl['unit_price'] = $product_var_tpl['unit_price_full'] = '';
@@ -168,7 +181,7 @@ class SaferPayMailService
                     $product_var_tpl['customization'][] = [
                         'customization_text' => $customization_text,
                         'customization_quantity' => $customization_quantity,
-                        'quantity' => Tools::displayPrice($customization_quantity * $product_price, $this->context->currency, false),
+                        'quantity' => $this->formatPrice($customization_quantity * $product_price, $currency),
                     ];
                 }
             }
@@ -192,7 +205,7 @@ class SaferPayMailService
             $product_list_html = $this->getEmailTemplateContent('order_conf_product_list.tpl', Mail::TYPE_HTML, $product_var_tpl_list);
         }
 
-        $cart_rules_list = $this->getCartRuleList($order, $orderStateId);
+        $cart_rules_list = $this->getCartRuleList($order, $currency);
         $cart_rules_list_txt = '';
         $cart_rules_list_html = '';
         if (count($cart_rules_list) > 0) {
@@ -238,158 +251,58 @@ class SaferPayMailService
             '{invoice_phone}' => ($invoice->phone) ? $invoice->phone : $invoice->phone_mobile,
             '{invoice_other}' => $invoice->other,
             '{order_name}' => $order->getUniqReference(),
-            '{date}' => Tools::displayDate(date('Y-m-d H:i:s'), null, true),
+            '{date}' => $this->getCurrentDate(),
             '{carrier}' => ($virtual_product || !isset($carrier->name)) ? $this->module->l('No carrier', self::FILE_NAME) : $carrier->name,
             '{payment}' => Tools::substr($order->payment, 0, 255),
             '{products}' => $product_list_html,
             '{products_txt}' => $product_list_txt,
             '{discounts}' => $cart_rules_list_html,
             '{discounts_txt}' => $cart_rules_list_txt,
-            '{total_paid}' => Tools::displayPrice($order->total_paid, $this->context->currency, false),
-            '{total_products}' => Tools::displayPrice(PS_TAX_EXC == Product::getTaxCalculationMethod() ? $order->total_products : $order->total_products_wt, $this->context->currency, false),
-            '{total_discounts}' => Tools::displayPrice($order->total_discounts, $this->context->currency, false),
-            '{total_shipping}' => Tools::displayPrice($order->total_shipping, $this->context->currency, false),
-            '{total_wrapping}' => Tools::displayPrice($order->total_wrapping, $this->context->currency, false),
-            '{total_tax_paid}' => Tools::displayPrice(($order->total_products_wt - $order->total_products) + ($order->total_shipping_tax_incl - $order->total_shipping_tax_excl), $this->context->currency, false),
+            '{total_paid}' => $this->formatPrice($order->total_paid, $currency),
+            '{total_products}' => $this->formatPrice($taxExcluded ? $order->total_products : $order->total_products_wt, $currency),
+            '{total_discounts}' => $this->formatPrice($order->total_discounts, $currency),
+            '{total_shipping}' => $this->formatPrice($order->total_shipping, $currency),
+            '{total_wrapping}' => $this->formatPrice($order->total_wrapping, $currency),
+            '{total_tax_paid}' => $this->formatPrice($order->total_paid_tax_incl - $order->total_paid_tax_excl, $currency),
+            '{id_order}' => $order->id,
+            '{total_paid_tax_excl}' => $this->formatPrice($order->total_paid_tax_excl, $currency),
+            '{total_shipping_tax_excl}' => $this->formatPrice($order->total_shipping_tax_excl, $currency),
+            '{total_shipping_tax_incl}' => $this->formatPrice($order->total_shipping_tax_incl, $currency),
+            '{recycled_packaging_label}' => $this->context->getTranslator()->trans($order->recyclable ? 'Yes' : 'No', [], 'Shop.Theme.Global', $this->context->language->locale),
+            '{message}' => $order->getFirstMessage(),
         ];
     }
 
-    private function getCartRuleList(Order $order, $orderStateId)
+    /**
+     * The order already holds its cart rules (validateOrder() applied them), so they are only read here.
+     */
+    private function getCartRuleList(Order $order, Currency $currency)
     {
-        $customer = $order->getCustomer();
-        $order_list = [];
-        $cart_rules = $this->context->cart->getCartRules();
-        $order_list[] = $order;
-        $cart_rule_used = [];
-
         $cart_rules_list = [];
-        $total_reduction_value_ti = 0;
-        $total_reduction_value_tex = 0;
-        foreach ($cart_rules as $cart_rule) {
-            $package = [
-                'id_carrier' => $order->id_carrier,
-                'id_address' => $order->id_address_delivery,
-                'products' => $order->getProducts(),
-            ];
-            $values = [
-                'tax_incl' => $cart_rule['obj']->getContextualValue(true, $this->context, \CartRule::FILTER_ACTION_ALL_NOCAP, $package),
-                'tax_excl' => $cart_rule['obj']->getContextualValue(false, $this->context, \CartRule::FILTER_ACTION_ALL_NOCAP, $package),
-            ];
 
-            // If the reduction is not applicable to this order, then continue with the next one
-            if (!$values['tax_excl']) {
-                continue;
-            }
-
-            // IF
-            //  This is not multi-shipping
-            //  The value of the voucher is greater than the total of the order
-            //  Partial use is allowed
-            //  This is an "amount" reduction, not a reduction in % or a gift
-            // THEN
-            //  The voucher is cloned with a new value corresponding to the remainder
-            if (1 == count($order_list) && $values['tax_incl'] > ($order->total_products_wt - $total_reduction_value_ti) && 1 == $cart_rule['obj']->partial_use && $cart_rule['obj']->reduction_amount > 0) {
-                // Create a new voucher from the original
-                $voucher = new \CartRule((int) $cart_rule['obj']->id); // We need to instantiate the CartRule without lang parameter to allow saving it
-                unset($voucher->id);
-
-                // Set a new voucher code
-                $voucher->code = empty($voucher->code) ? substr(md5($order->id . '-' . $order->id_customer . '-' . $cart_rule['obj']->id), 0, 16) : $voucher->code . '-2';
-                if (preg_match('/\-([0-9]{1,2})\-([0-9]{1,2})$/', $voucher->code, $matches) && $matches[1] == $matches[2]) {
-                    $voucher->code = preg_replace('/' . $matches[0] . '$/', '-' . ((int) ($matches[1]) + 1), $voucher->code);
-                }
-
-                // Set the new voucher value
-                if ($voucher->reduction_tax) {
-                    $voucher->reduction_amount = ($total_reduction_value_ti + $values['tax_incl']) - $order->total_products_wt;
-
-                    // Add total shipping amout only if reduction amount > total shipping
-                    if (1 == $voucher->free_shipping && $voucher->reduction_amount >= $order->total_shipping_tax_incl) {
-                        $voucher->reduction_amount -= $order->total_shipping_tax_incl;
-                    }
-                } else {
-                    $voucher->reduction_amount = ($total_reduction_value_tex + $values['tax_excl']) - $order->total_products;
-
-                    // Add total shipping amout only if reduction amount > total shipping
-                    if (1 == $voucher->free_shipping && $voucher->reduction_amount >= $order->total_shipping_tax_excl) {
-                        $voucher->reduction_amount -= $order->total_shipping_tax_excl;
-                    }
-                }
-                if ($voucher->reduction_amount <= 0) {
-                    continue;
-                }
-
-                if ($customer->isGuest()) {
-                    $voucher->id_customer = 0;
-                } else {
-                    $voucher->id_customer = $order->id_customer;
-                }
-
-                $voucher->quantity = 1;
-                $voucher->reduction_currency = $order->id_currency;
-                $voucher->quantity_per_user = 1;
-                if ($voucher->add()) {
-                    // If the voucher has conditions, they are now copied to the new voucher
-                    \CartRule::copyConditions($cart_rule['obj']->id, $voucher->id);
-                    $orderLanguage = new \Language((int) $order->id_lang);
-
-                    $params = [
-                        '{voucher_amount}' => Tools::displayPrice($voucher->reduction_amount, $this->context->currency, false),
-                        '{voucher_num}' => $voucher->code,
-                        '{firstname}' => $customer->firstname,
-                        '{lastname}' => $customer->lastname,
-                        '{id_order}' => $order->reference,
-                        '{order_name}' => $order->getUniqReference(),
-                    ];
-                    Mail::Send(
-                        (int) $order->id_lang,
-                        'voucher',
-                        $this->module->l(
-                            'New voucher for your order %s',
-                            self::FILE_NAME
-                        ),
-                        $params,
-                        $customer->email,
-                        implode(' ', [$customer->firstname, $customer->lastname]),
-                        null,
-                        null,
-                        null,
-                        null,
-                        _PS_MAIL_DIR_,
-                        false,
-                        (int) $order->id_shop
-                    );
-                }
-
-                $values['tax_incl'] = $order->total_products_wt - $total_reduction_value_ti;
-                $values['tax_excl'] = $order->total_products - $total_reduction_value_tex;
-                if (1 == $voucher->free_shipping) {
-                    $values['tax_incl'] += $order->total_shipping_tax_incl;
-                    $values['tax_excl'] += $order->total_shipping_tax_excl;
-                }
-            }
-            $total_reduction_value_ti += $values['tax_incl'];
-            $total_reduction_value_tex += $values['tax_excl'];
-
-            $order->addCartRule($cart_rule['obj']->id, $cart_rule['obj']->name, $values, 0, $cart_rule['obj']->free_shipping);
-
-            if ($orderStateId != Configuration::get('PS_OS_ERROR') && $orderStateId != Configuration::get('PS_OS_CANCELED')
-                && !in_array($cart_rule['obj']->id, $cart_rule_used)) {
-                $cart_rule_used[] = $cart_rule['obj']->id;
-
-                // Create a new instance of Cart Rule without id_lang, in order to update its quantity
-                $cart_rule_to_update = new \CartRule((int) $cart_rule['obj']->id);
-                $cart_rule_to_update->quantity = max(0, $cart_rule_to_update->quantity - 1);
-                $cart_rule_to_update->update();
-            }
-
+        foreach ($order->getCartRules() as $cart_rule) {
             $cart_rules_list[] = [
-                'voucher_name' => $cart_rule['obj']->name,
-                'voucher_reduction' => (0.00 != $values['tax_incl'] ? '-' : '') . Tools::displayPrice($values['tax_incl'], $this->context->currency, false),
+                'voucher_name' => $cart_rule['name'],
+                'voucher_reduction' => (0.00 != $cart_rule['value'] ? '-' : '') . $this->formatPrice($cart_rule['value'], $currency),
             ];
         }
 
         return $cart_rules_list;
+    }
+
+    private function getCurrentDate()
+    {
+        if (VersionUtility::isPsVersionGreaterOrEqualTo('8.0.0')) {
+            return Tools::displayDate(date('Y-m-d H:i:s'), true);
+        }
+
+        /* @phpstan-ignore-next-line */
+        return Tools::displayDate(date('Y-m-d H:i:s'), null, true);
+    }
+
+    private function formatPrice($price, Currency $currency)
+    {
+        return $this->tools->displayPrice($price, $currency, false, $this->context);
     }
 
     private function getEmailTemplateContent($template_name, $mail_type, $var)

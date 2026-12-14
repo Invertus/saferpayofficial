@@ -45,6 +45,7 @@ use Invertus\SaferPay\Service\PaymentRestrictionValidation;
 use Invertus\SaferPay\Provider\CurrencyProvider;
 use Invertus\SaferPay\Service\SaferPayEmailTemplateControlServiceInterface;
 use Invertus\SaferPay\Logger\LoggerInterface;
+use Invertus\SaferPay\Core\Order\Action\SendOrderConfirmationEmailAction;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -436,6 +437,34 @@ Thank you for your patience!');
             $logger->error(sprintf('%s - %s', $this->name, $e->getMessage()));
 
             return true;
+        }
+    }
+
+    public function hookActionOrderStatusPostUpdate($params)
+    {
+        if (!isset($params['newOrderStatus'], $params['id_order']) || !$params['newOrderStatus'] instanceof OrderState) {
+            return;
+        }
+
+        try {
+            $order = new Order((int) $params['id_order']);
+
+            if (!Validate::isLoadedObject($order) || $order->module !== $this->name) {
+                return;
+            }
+
+            /** @var SendOrderConfirmationEmailAction $sendOrderConfirmationEmailAction */
+            $sendOrderConfirmationEmailAction = $this->getService(SendOrderConfirmationEmailAction::class);
+            $sendOrderConfirmationEmailAction->run($order, (int) $params['newOrderStatus']->id);
+        } catch (\Throwable $e) {
+            // Runs inside the order state change, so nothing may be thrown from here
+            PrestaShopLogger::addLog(
+                sprintf('%s - order confirmation email not sent: %s', $this->name, $e->getMessage()),
+                3,
+                null,
+                'Order',
+                (int) $params['id_order']
+            );
         }
     }
 
