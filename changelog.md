@@ -251,3 +251,4 @@
 - FO : Fixed issue when anyone could set another customer's order to "authorization failed" or remove another customer's saved card
 - Removed unused order status code that the release build could not load
 - BO : Fixed issue when the Saferpay API username and password were saved in the module logs and the log export
+- Removed the PHP integration test that could not run and paused the old browser test workflows until they are rebuilt
