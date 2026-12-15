@@ -68,7 +68,6 @@ class LegacyTranslator implements TranslatorInterface
             SaferPayConfig::PAYMENT_EPRZELEWY => $this->module->l('Eprzelewy', self::FILE_NAME),
             SaferPayConfig::PAYMENT_EPS => $this->module->l('Eps', self::FILE_NAME),
             SaferPayConfig::PAYMENT_IDEAL => $this->module->l('Ideal', self::FILE_NAME),
-            SaferPayConfig::PAYMENT_INVOICE => $this->module->l('Invoice', self::FILE_NAME),
             SaferPayConfig::PAYMENT_JCB => $this->module->l('Jcb', self::FILE_NAME),
             SaferPayConfig::PAYMENT_MAESTRO => $this->module->l('Maestro', self::FILE_NAME),
             SaferPayConfig::PAYMENT_MASTERCARD => $this->module->l('Mastercard', self::FILE_NAME),

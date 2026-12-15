@@ -25,6 +25,7 @@ namespace Invertus\SaferPay\Service;
 
 use Exception;
 use Invertus\SaferPay\Api\Request\ObtainPaymentMethodsService;
+use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\Exception\Api\SaferPayApiException;
 use Invertus\SaferPay\Logger\LoggerInterface;
 use Invertus\SaferPay\Service\Request\ObtainPaymentMethodsObjectCreator;
@@ -82,6 +83,11 @@ class SaferPayObtainPaymentMethods
         if (!empty($paymentMethodsObject->PaymentMethods)) {
             foreach ($paymentMethodsObject->PaymentMethods as $paymentMethodObject) {
                 $paymentNotation = $this->saferPayPaymentNotation->getShortName($paymentMethodObject->PaymentMethod);
+
+                if (!SaferPayConfig::isSupportedPaymentMethod($paymentNotation)) {
+                    continue;
+                }
+
                 $paymentMethods[$paymentNotation] = [
                     'paymentMethod' => $paymentNotation,
                     'logoUrl' => $paymentMethodObject->LogoUrl,

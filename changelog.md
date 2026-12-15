@@ -256,3 +256,4 @@
 - FO : Fixed issue when a shopper who added products to the cart while the Saferpay payment page was open got an order for the full cart with only the original amount paid, for shops that create the order after authorization
 - Removed development and test files from the module zip
 - BO : Fixed issue when iDEAL, Bancontact, BLIK, eps, Przelewy24 and Alipay+ were treated as payments that can be captured or cancelled, although Saferpay captures them at the moment of payment
+- BO/FO : Removed the Invoice payment method, which Saferpay no longer accepts on its payment page, so shoppers can no longer pick it and get a failed payment
