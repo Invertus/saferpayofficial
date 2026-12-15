@@ -119,7 +119,7 @@ class CheckoutProcessor
                 $data->getIsWebhook()
             );
         } catch (\Exception $exception) {
-            throw new SaferPayApiException('Failed to initialize payment API', SaferPayApiException::INITIALIZE);
+            throw SaferPayApiException::wrap($exception, 'Failed to initialize payment API', SaferPayApiException::INITIALIZE);
         }
 
         try {
