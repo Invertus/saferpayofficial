@@ -258,3 +258,4 @@
 - BO : Fixed issue when iDEAL, Bancontact, BLIK, eps, Przelewy24 and Alipay+ were treated as payments that can be captured or cancelled, although Saferpay captures them at the moment of payment
 - BO/FO : Removed the Invoice payment method, which Saferpay no longer accepts on its payment page, so shoppers can no longer pick it and get a failed payment
 - FO : Fixed issue when one temporary Saferpay error marked a paid order as "Order authorization failed by Saferpay" and Saferpay was not asked to send the payment notification again, and when a failed capture did the same to an already authorized order
+- FO : Fixed issue when an order with out of stock products stayed "On backorder (not paid)" after Saferpay confirmed the payment
