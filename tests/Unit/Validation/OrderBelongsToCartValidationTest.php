@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -23,9 +24,7 @@
 
 namespace Invertus\SaferPay\Tests\Unit\Validation;
 
-use Cart;
 use Invertus\SaferPay\Validation\OrderBelongsToCartValidation;
-use Order;
 use PHPUnit\Framework\TestCase;
 
 class OrderBelongsToCartValidationTest extends TestCase
@@ -74,7 +73,7 @@ class OrderBelongsToCartValidationTest extends TestCase
 
     private function order($orderId, $cartId, $module)
     {
-        $order = new Order();
+        $order = new \Order();
         $order->id = $orderId;
         $order->id_cart = $cartId;
         $order->module = $module;
@@ -84,7 +83,7 @@ class OrderBelongsToCartValidationTest extends TestCase
 
     private function cart($cartId)
     {
-        $cart = new Cart();
+        $cart = new \Cart();
         $cart->id = $cartId;
 
         return $cart;

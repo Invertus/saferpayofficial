@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -23,9 +24,6 @@
 
 namespace Invertus\SaferPay\Service\Request;
 
-use Cart;
-use Configuration;
-use Customer;
 use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\DTO\Request\Initialize\InitializeRequest;
 use Invertus\SaferPay\DTO\Request\Payer;
@@ -56,7 +54,7 @@ class InitializeRequestObjectCreator
     }
 
     public function create(
-        Cart $cart,
+        \Cart $cart,
         $customerEmail,
         $paymentMethod,
         $returnUrl,
@@ -70,7 +68,7 @@ class InitializeRequestObjectCreator
         $cartTotal = null
     ) {
         $requestHeader = $this->requestObjectCreator->createRequestHeader();
-        $terminalId = Configuration::get(SaferPayConfig::TERMINAL_ID . SaferPayConfig::getConfigSuffix());
+        $terminalId = \Configuration::get(SaferPayConfig::TERMINAL_ID . SaferPayConfig::getConfigSuffix());
 
         $totalPrice = $cartTotal;
         if ($cartTotal === null) {
@@ -88,9 +86,9 @@ class InitializeRequestObjectCreator
         $returnUrl = $this->requestObjectCreator->createReturnUrl($returnUrl);
         $notification = $isBusinessLicence ? null : $this->requestObjectCreator->createNotification($customerEmail, $notifyUrl);
         $deliveryAddressForm = $this->requestObjectCreator->createDeliveryAddressForm();
-        $configSet = Configuration::get(SaferPayConfig::CONFIGURATION_NAME);
+        $configSet = \Configuration::get(SaferPayConfig::CONFIGURATION_NAME);
 
-        $customer = new Customer($customerId);
+        $customer = new \Customer($customerId);
         $deliveryAddress = new \Address($deliveryAddressId);
         $deliveryAddress = $this->requestObjectCreator->createAddressObject($deliveryAddress, $customer);
 

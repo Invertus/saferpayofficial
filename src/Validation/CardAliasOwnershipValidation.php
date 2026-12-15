@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -23,9 +24,6 @@
 
 namespace Invertus\SaferPay\Validation;
 
-use SaferPayCardAlias;
-use Validate;
-
 if (!defined('_PS_VERSION_')) {
     exit;
 }
@@ -33,14 +31,14 @@ if (!defined('_PS_VERSION_')) {
 class CardAliasOwnershipValidation
 {
     /**
-     * @param SaferPayCardAlias $cardAlias
+     * @param \SaferPayCardAlias $cardAlias
      * @param int $customerId
      *
      * @return bool
      */
-    public function validate(SaferPayCardAlias $cardAlias, $customerId)
+    public function validate(\SaferPayCardAlias $cardAlias, $customerId)
     {
-        if (!Validate::isLoadedObject($cardAlias) || (int) $customerId <= 0) {
+        if (!\Validate::isLoadedObject($cardAlias) || (int) $customerId <= 0) {
             return false;
         }
 

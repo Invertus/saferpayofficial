@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -21,7 +22,6 @@
  *@license   SIX Payment Services
  */
 
-
 namespace Invertus\SaferPay\Tests\Unit\Core\Order\Verification;
 
 use Invertus\SaferPay\Adapter\Configuration;
@@ -31,8 +31,8 @@ use Invertus\SaferPay\Tests\Unit\Tools\UnitTestCase;
 
 class IsOrderAwaitingPaymentTest extends UnitTestCase
 {
-    const AWAITING_STATE = 20;
-    const BACKORDER_UNPAID_STATE = 12;
+    public const AWAITING_STATE = 20;
+    public const BACKORDER_UNPAID_STATE = 12;
 
     public function testItTreatsTheAwaitingPaymentStateAsAwaiting()
     {

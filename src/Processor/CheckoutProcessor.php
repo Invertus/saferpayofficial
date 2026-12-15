@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -42,12 +43,10 @@ use Invertus\SaferPay\Service\SaferPayInitialize;
 use Invertus\SaferPay\Service\TransactionFlow\SaferPayAuthorizedAmountGuard;
 use Invertus\SaferPay\Utility\ExceptionUtility;
 use Order;
-use PrestaShopException;
-use SaferPayOrder;
 
 class CheckoutProcessor
 {
-    const FILE_NAME = 'CheckoutProcessor';
+    public const FILE_NAME = 'CheckoutProcessor';
 
     /** @var \SaferPayOfficial */
     private $module;
@@ -80,7 +79,7 @@ class CheckoutProcessor
 
     public function run(CheckoutData $data)
     {
-        $cart = new Cart($data->getCartId());
+        $cart = new \Cart($data->getCartId());
 
         /** @var LoggerInterface $logger */
         $logger = $this->module->getService(LoggerInterface::class);
@@ -108,6 +107,7 @@ class CheckoutProcessor
 
         if (in_array($data->getOrderStatus(), $authorizedStates)) {
             $this->processAuthorizedOrder($data, $cart);
+
             return '';
         }
 
@@ -147,14 +147,16 @@ class CheckoutProcessor
     }
 
     /**
-     * @param Cart $cart
+     * @param \Cart $cart
      * @param $paymentMethod
      * @param int|null $orderStateId defaults to the awaiting payment state
      * @param float|null $amountPaid defaults to the cart total
+     *
      * @return void
-     * @throws PrestaShopException
+     *
+     * @throws \PrestaShopException
      */
-    private function processCreateOrder(Cart $cart, $paymentMethod, $orderStateId = null, $amountPaid = null)
+    private function processCreateOrder(\Cart $cart, $paymentMethod, $orderStateId = null, $amountPaid = null)
     {
         /** @var \Invertus\SaferPay\Adapter\Cart $cartAdapter */
         $cartAdapter = $this->module->getService(\Invertus\SaferPay\Adapter\Cart::class);
@@ -200,6 +202,7 @@ class CheckoutProcessor
      * @param $selectedCard
      * @param $fieldToken
      * @param $successController
+     *
      * @return ?object
      */
     private function processInitializePayment(
@@ -229,6 +232,7 @@ class CheckoutProcessor
      * @param $cartId
      * @param $customerId
      * @param $isTransaction
+     *
      * @return void
      */
     private function processCreateSaferPayOrder($initializeBody, $cartId, $customerId, $isTransaction)
@@ -241,7 +245,7 @@ class CheckoutProcessor
         );
     }
 
-    private function processAuthorizedOrder(CheckoutData $data, Cart $cart)
+    private function processAuthorizedOrder(CheckoutData $data, \Cart $cart)
     {
         /** @var LoggerInterface $logger */
         $logger = $this->module->getService(LoggerInterface::class);
@@ -257,8 +261,8 @@ class CheckoutProcessor
         try {
             $this->createAuthorizedOrder($data, $cart, $guardAmount);
 
-            $order = new Order(Order::getIdByCartId($cart->id));
-            $saferPayOrder = new SaferPayOrder($this->saferPayOrderRepository->getIdByCartId($cart->id));
+            $order = new \Order(\Order::getIdByCartId($cart->id));
+            $saferPayOrder = new \SaferPayOrder($this->saferPayOrderRepository->getIdByCartId($cart->id));
 
             if ($guardAmount && !$this->ordersMatchAuthorizedAmount($data, $order)) {
                 $this->leaveOrdersForReview($data, $order, $saferPayOrder);
@@ -311,9 +315,9 @@ class CheckoutProcessor
      * With the "After authorization" rule the payment page was opened for the cart total at that time,
      * so a cart changed meanwhile creates the order straight in Payment error, without an order confirmation.
      *
-     * @throws PrestaShopException
+     * @throws \PrestaShopException
      */
-    private function createAuthorizedOrder(CheckoutData $data, Cart $cart, $guardAmount)
+    private function createAuthorizedOrder(CheckoutData $data, \Cart $cart, $guardAmount)
     {
         if (!$guardAmount) {
             $this->processCreateOrder($cart, $data->getPaymentMethod());
@@ -321,7 +325,7 @@ class CheckoutProcessor
             return;
         }
 
-        $total = (float) $cart->getOrderTotal(true, Cart::BOTH);
+        $total = (float) $cart->getOrderTotal(true, \Cart::BOTH);
         $currency = new \Currency($cart->id_currency);
 
         if ($this->authorizedAmountGuard->matchesTotal($data->getAuthorizedAmount(), $total, $currency->iso_code)) {
@@ -341,7 +345,7 @@ class CheckoutProcessor
     /**
      * Checked again on the created orders, a cart change can land between the check above and the order.
      */
-    private function ordersMatchAuthorizedAmount(CheckoutData $data, Order $order)
+    private function ordersMatchAuthorizedAmount(CheckoutData $data, \Order $order)
     {
         $currency = new \Currency($order->id_currency);
 
@@ -357,9 +361,9 @@ class CheckoutProcessor
      * The Saferpay flags follow what Saferpay really holds, so the order page keeps the matching
      * cancel, capture or refund actions for the merchant.
      *
-     * @throws PrestaShopException
+     * @throws \PrestaShopException
      */
-    private function leaveOrdersForReview(CheckoutData $data, Order $order, SaferPayOrder $saferPayOrder)
+    private function leaveOrdersForReview(CheckoutData $data, \Order $order, \SaferPayOrder $saferPayOrder)
     {
         /** @var LoggerInterface $logger */
         $logger = $this->module->getService(LoggerInterface::class);
@@ -374,9 +378,9 @@ class CheckoutProcessor
         ]);
 
         $paymentErrorState = (int) \Configuration::get('PS_OS_ERROR');
-        $orders = Order::getByReference($order->reference)->where('id_cart', '=', (int) $order->id_cart);
+        $orders = \Order::getByReference($order->reference)->where('id_cart', '=', (int) $order->id_cart);
 
-        /** @var Order $splitOrder */
+        /** @var \Order $splitOrder */
         foreach ($orders as $splitOrder) {
             if ((int) $splitOrder->getCurrentState() !== $paymentErrorState) {
                 $splitOrder->setCurrentState($paymentErrorState);

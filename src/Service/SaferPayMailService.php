@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -23,20 +24,10 @@
 
 namespace Invertus\SaferPay\Service;
 
-use Address;
-use Configuration;
-use Context;
-use Currency;
 use Invertus\SaferPay\Adapter\Tools as ToolsAdapter;
 use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\Utility\VersionUtility;
-use Mail;
-use Module;
-use Order;
-use OrderState;
 use Product;
-use State;
-use Tools;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -44,11 +35,11 @@ if (!defined('_PS_VERSION_')) {
 
 class SaferPayMailService
 {
-    const FILE_NAME = 'SaferPayMailService';
+    public const FILE_NAME = 'SaferPayMailService';
 
-    /** @var Context|null */
+    /** @var \Context|null */
     private $context;
-    /** @var \SaferPayOfficial  */
+    /** @var \SaferPayOfficial */
     private $module;
     /** @var ToolsAdapter */
     private $tools;
@@ -57,17 +48,17 @@ class SaferPayMailService
     {
         $this->module = $module;
         $this->tools = $tools;
-        $this->context = Context::getContext();
+        $this->context = \Context::getContext();
     }
 
     /**
-     * @param Order $order
+     * @param \Order $order
      * @param int $orderStateId
      *
      * @throws \PrestaShopDatabaseException
      * @throws \PrestaShopException
      */
-    public function sendOrderConfMail(Order $order, $orderStateId)
+    public function sendOrderConfMail(\Order $order, $orderStateId)
     {
         $contextLanguage = $this->context->language;
         $this->context->language = new \Language((int) $order->id_lang);
@@ -81,10 +72,10 @@ class SaferPayMailService
 
         $customer = $order->getCustomer();
 
-        Mail::Send(
+        \Mail::Send(
             (int) $order->id_lang,
             'order_conf',
-            Mail::l('Order confirmation', (int) $order->id_lang),
+            \Mail::l('Order confirmation', (int) $order->id_lang),
             $data,
             $customer->email,
             implode(' ', [$customer->firstname, $customer->lastname]),
@@ -99,22 +90,22 @@ class SaferPayMailService
     }
 
     /**
-     * @param Order $order
+     * @param \Order $order
      * @param int $orderStateId
      *
      * @throws \PrestaShopDatabaseException
      * @throws \PrestaShopException
      */
-    public function sendNewOrderMail(Order $order, $orderStateId)
+    public function sendNewOrderMail(\Order $order, $orderStateId)
     {
-        if (!Module::isEnabled(SaferPayConfig::EMAIL_ALERTS_MODULE_NAME)) {
+        if (!\Module::isEnabled(SaferPayConfig::EMAIL_ALERTS_MODULE_NAME)) {
             return;
         }
 
         $customer = $order->getCustomer();
 
         /** @var \Ps_EmailAlerts $emailAlertsModule */
-        $emailAlertsModule = Module::getInstanceByName(SaferPayConfig::EMAIL_ALERTS_MODULE_NAME);
+        $emailAlertsModule = \Module::getInstanceByName(SaferPayConfig::EMAIL_ALERTS_MODULE_NAME);
 
         $emailAlertsModule->hookActionValidateOrder(
             [
@@ -122,19 +113,19 @@ class SaferPayMailService
                 'order' => $order,
                 'customer' => $customer,
                 'cart' => $this->context->cart,
-                'orderStatus' => new OrderState($orderStateId),
+                'orderStatus' => new \OrderState($orderStateId),
             ]
         );
     }
 
-    private function getOrderConfData(Order $order)
+    private function getOrderConfData(\Order $order)
     {
-        $currency = new Currency((int) $order->id_currency);
+        $currency = new \Currency((int) $order->id_currency);
         $virtual_product = true;
         $carrier = new \Carrier($order->id_carrier);
         $customer = $order->getCustomer();
 
-        $taxExcluded = PS_TAX_EXC == Product::getTaxCalculationMethod((int) $order->id_customer);
+        $taxExcluded = PS_TAX_EXC == \Product::getTaxCalculationMethod((int) $order->id_customer);
 
         $product_var_tpl_list = [];
         foreach ($order->getProducts() as $product) {
@@ -160,19 +151,19 @@ class SaferPayMailService
             }
 
             /* @phpstan-ignore-next-line */
-            $customized_datas = Product::getAllCustomizedDatas((int) $order->id_cart, null, true, null, (int) $product['id_customization']);
+            $customized_datas = \Product::getAllCustomizedDatas((int) $order->id_cart, null, true, null, (int) $product['id_customization']);
             if (isset($customized_datas[$product['id_product']][$product['product_attribute_id']])) {
                 $product_var_tpl['customization'] = [];
                 foreach ($customized_datas[$product['id_product']][$product['product_attribute_id']][$order->id_address_delivery] as $customization) {
                     $customization_text = '';
-                    if (isset($customization['datas'][Product::CUSTOMIZE_TEXTFIELD])) {
-                        foreach ($customization['datas'][Product::CUSTOMIZE_TEXTFIELD] as $text) {
+                    if (isset($customization['datas'][\Product::CUSTOMIZE_TEXTFIELD])) {
+                        foreach ($customization['datas'][\Product::CUSTOMIZE_TEXTFIELD] as $text) {
                             $customization_text .= '<strong>' . $text['name'] . '</strong>: ' . $text['value'] . '<br />';
                         }
                     }
 
-                    if (isset($customization['datas'][Product::CUSTOMIZE_FILE])) {
-                        $customization_text .= Context::getContext()->getTranslator()->trans('%d image(s)', [count($customization['datas'][Product::CUSTOMIZE_FILE])], 'Admin.Payment.Notification') . '<br />';
+                    if (isset($customization['datas'][\Product::CUSTOMIZE_FILE])) {
+                        $customization_text .= \Context::getContext()->getTranslator()->trans('%d image(s)', [count($customization['datas'][\Product::CUSTOMIZE_FILE])], 'Admin.Payment.Notification') . '<br />';
                     }
 
                     $customization_quantity = (int) $customization['quantity'];
@@ -192,24 +183,24 @@ class SaferPayMailService
             }
         }
 
-        $invoice = new Address((int) $order->id_address_invoice);
-        $delivery = new Address((int) $order->id_address_delivery);
-        $delivery_state = $delivery->id_state ? new State((int) $delivery->id_state) : false;
-        $invoice_state = $invoice->id_state ? new State((int) $invoice->id_state) : false;
+        $invoice = new \Address((int) $order->id_address_invoice);
+        $delivery = new \Address((int) $order->id_address_delivery);
+        $delivery_state = $delivery->id_state ? new \State((int) $delivery->id_state) : false;
+        $invoice_state = $invoice->id_state ? new \State((int) $invoice->id_state) : false;
 
         $product_list_txt = '';
         $product_list_html = '';
         if (count($product_var_tpl_list) > 0) {
-            $product_list_txt = $this->getEmailTemplateContent('order_conf_product_list.txt', Mail::TYPE_TEXT, $product_var_tpl_list);
-            $product_list_html = $this->getEmailTemplateContent('order_conf_product_list.tpl', Mail::TYPE_HTML, $product_var_tpl_list);
+            $product_list_txt = $this->getEmailTemplateContent('order_conf_product_list.txt', \Mail::TYPE_TEXT, $product_var_tpl_list);
+            $product_list_html = $this->getEmailTemplateContent('order_conf_product_list.tpl', \Mail::TYPE_HTML, $product_var_tpl_list);
         }
 
         $cart_rules_list = $this->getCartRuleList($order, $currency);
         $cart_rules_list_txt = '';
         $cart_rules_list_html = '';
         if (count($cart_rules_list) > 0) {
-            $cart_rules_list_txt = $this->getEmailTemplateContent('order_conf_cart_rules.txt', Mail::TYPE_TEXT, $cart_rules_list);
-            $cart_rules_list_html = $this->getEmailTemplateContent('order_conf_cart_rules.tpl', Mail::TYPE_HTML, $cart_rules_list);
+            $cart_rules_list_txt = $this->getEmailTemplateContent('order_conf_cart_rules.txt', \Mail::TYPE_TEXT, $cart_rules_list);
+            $cart_rules_list_html = $this->getEmailTemplateContent('order_conf_cart_rules.tpl', \Mail::TYPE_HTML, $cart_rules_list);
         }
 
         return [
@@ -252,7 +243,7 @@ class SaferPayMailService
             '{order_name}' => $order->getUniqReference(),
             '{date}' => $this->getCurrentDate(),
             '{carrier}' => ($virtual_product || !isset($carrier->name)) ? $this->module->l('No carrier', self::FILE_NAME) : $carrier->name,
-            '{payment}' => Tools::substr($order->payment, 0, 255),
+            '{payment}' => \Tools::substr($order->payment, 0, 255),
             '{products}' => $product_list_html,
             '{products_txt}' => $product_list_txt,
             '{discounts}' => $cart_rules_list_html,
@@ -272,7 +263,7 @@ class SaferPayMailService
         ];
     }
 
-    private function getCartRuleList(Order $order, Currency $currency)
+    private function getCartRuleList(\Order $order, \Currency $currency)
     {
         $cart_rules_list = [];
 
@@ -289,22 +280,22 @@ class SaferPayMailService
     private function getCurrentDate()
     {
         if (VersionUtility::isPsVersionGreaterOrEqualTo('8.0.0')) {
-            return Tools::displayDate(date('Y-m-d H:i:s'), true);
+            return \Tools::displayDate(date('Y-m-d H:i:s'), true);
         }
 
         /* @phpstan-ignore-next-line */
-        return Tools::displayDate(date('Y-m-d H:i:s'), null, true);
+        return \Tools::displayDate(date('Y-m-d H:i:s'), null, true);
     }
 
-    private function formatPrice($price, Currency $currency)
+    private function formatPrice($price, \Currency $currency)
     {
         return $this->tools->displayPrice($price, $currency, false, $this->context);
     }
 
     private function getEmailTemplateContent($template_name, $mail_type, $var)
     {
-        $email_configuration = Configuration::get('PS_MAIL_TYPE');
-        if ($email_configuration != $mail_type && Mail::TYPE_BOTH != $email_configuration) {
+        $email_configuration = \Configuration::get('PS_MAIL_TYPE');
+        if ($email_configuration != $mail_type && \Mail::TYPE_BOTH != $email_configuration) {
             return '';
         }
 
@@ -317,7 +308,7 @@ class SaferPayMailService
         ];
 
         foreach ($pathToFindEmail as $path) {
-            if (Tools::file_exists_cache($path)) {
+            if (\Tools::file_exists_cache($path)) {
                 $this->context->smarty->assign('list', $var);
 
                 return $this->context->smarty->fetch($path);
@@ -327,18 +318,18 @@ class SaferPayMailService
         return '';
     }
 
-    private function getFileAttachment($orderStatusId, Order $order)
+    private function getFileAttachment($orderStatusId, \Order $order)
     {
-        $order_status = new OrderState((int) $orderStatusId, (int) $this->context->language->id);
+        $order_status = new \OrderState((int) $orderStatusId, (int) $this->context->language->id);
 
         // Join PDF invoice
-        if ((int) Configuration::get('PS_INVOICE') && $order_status->invoice && $order->invoice_number) {
+        if ((int) \Configuration::get('PS_INVOICE') && $order_status->invoice && $order->invoice_number) {
             $fileAttachment = [];
             $order_invoice_list = $order->getInvoicesCollection();
             \Hook::exec('actionPDFInvoiceRender', ['order_invoice_list' => $order_invoice_list]);
             $pdf = new \PDF($order_invoice_list, \PDF::TEMPLATE_INVOICE, $this->context->smarty);
             $fileAttachment['content'] = $pdf->render(false);
-            $fileAttachment['name'] = Configuration::get('PS_INVOICE_PREFIX', (int) $order->id_lang, null, $order->id_shop) . sprintf('%06d', $order->invoice_number) . '.pdf';
+            $fileAttachment['name'] = \Configuration::get('PS_INVOICE_PREFIX', (int) $order->id_lang, null, $order->id_shop) . sprintf('%06d', $order->invoice_number) . '.pdf';
             $fileAttachment['mime'] = 'application/pdf';
         } else {
             $fileAttachment = null;
@@ -347,7 +338,7 @@ class SaferPayMailService
         return $fileAttachment;
     }
 
-    private function _getFormatedAddress(Address $the_address, $line_sep, $fields_style = [])
+    private function _getFormatedAddress(\Address $the_address, $line_sep, $fields_style = [])
     {
         return \AddressFormat::generateAddress($the_address, ['avoid' => []], $line_sep, ' ', $fields_style);
     }

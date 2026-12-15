@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -43,7 +44,7 @@ if (!defined('_PS_VERSION_')) {
 
 class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayController
 {
-    const FILE_NAME = 'notify';
+    public const FILE_NAME = 'notify';
 
     /**
      * This code is being called by SaferPay by using NotifyUrl in InitializeRequest.
@@ -84,7 +85,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                 'exceptions' => [],
             ]);
 
-            die($this->module->l('Error. Insecure cart', self::FILE_NAME));
+            exit($this->module->l('Error. Insecure cart', self::FILE_NAME));
         }
 
         $lockResult = $this->applyLock(sprintf(
@@ -98,11 +99,11 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
             // Answer with an error so Saferpay checks again later: by then it is done, or it needs this call.
             http_response_code($lockResult->getStatusCode());
 
-            die($this->module->l('Lock already exists', self::FILE_NAME));
+            exit($this->module->l('Lock already exists', self::FILE_NAME));
         }
 
-        /** @var \Invertus\SaferPay\Adapter\Cart $cartAdapter */
-        $cartAdapter = $this->module->getService(\Invertus\SaferPay\Adapter\Cart::class);
+        /** @var Invertus\SaferPay\Adapter\Cart $cartAdapter */
+        $cartAdapter = $this->module->getService(Invertus\SaferPay\Adapter\Cart::class);
 
         $order = new Order(Order::getIdByCartId($cartId));
 
@@ -117,7 +118,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                 ],
             ]);
 
-            die($this->module->l('Order already complete', self::FILE_NAME));
+            exit($this->module->l('Order already complete', self::FILE_NAME));
         }
 
         /** @var SaferPayTransactionProcessedGuard $processedGuard */
@@ -130,7 +131,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                 ],
             ]);
 
-            die($this->module->l('Order already complete', self::FILE_NAME));
+            exit($this->module->l('Order already complete', self::FILE_NAME));
         }
 
         /** @var SaferPayOrderRepository $saferPayOrderRepository */
@@ -140,7 +141,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
             $assertResponseBody = $this->assertTransaction($cartId);
             $transactionStatus = $assertResponseBody->getTransaction()->getStatus();
 
-            /** @var CheckoutProcessor $checkoutProcessor **/
+            /** @var CheckoutProcessor $checkoutProcessor * */
             $checkoutProcessor = $this->module->getService(CheckoutProcessor::class);
 
             $checkoutData = CheckoutData::create(
@@ -171,8 +172,8 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
             // The brand Saferpay asserted is what this setting is about.
             $assertedPaymentMethod = $assertResponseBody->getPaymentMeans()->getBrand()->getPaymentMethod();
 
-            if (!$assertResponseBody->getLiability()->getLiabilityShift() &&
-                in_array($assertedPaymentMethod, SaferPayConfig::SUPPORTED_3DS_PAYMENT_METHODS)
+            if (!$assertResponseBody->getLiability()->getLiabilityShift()
+                && in_array($assertedPaymentMethod, SaferPayConfig::SUPPORTED_3DS_PAYMENT_METHODS)
             ) {
                 /** @var SaferPayOrderStatusService $orderStatusService */
                 $orderStatusService = $this->module->getService(SaferPayOrderStatusService::class);
@@ -186,7 +187,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                         ],
                     ]);
 
-                    die($this->module->l('Liability shift is false', self::FILE_NAME));
+                    exit($this->module->l('Liability shift is false', self::FILE_NAME));
                 }
 
                 if ($paymentBehaviorWithout3D === SaferPayConfig::PAYMENT_BEHAVIOR_WITHOUT_3D_AUTHORIZE) {
@@ -196,7 +197,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                         ],
                     ]);
 
-                    die($this->module->l('Liability shift is false, order left authorized', self::FILE_NAME));
+                    exit($this->module->l('Liability shift is false, order left authorized', self::FILE_NAME));
                 }
 
                 if ($paymentBehaviorWithout3D === SaferPayConfig::PAYMENT_BEHAVIOR_WITHOUT_3D_CAPTURE
@@ -204,7 +205,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                     && $transactionStatus !== TransactionStatus::CAPTURED
                 ) {
                     if (!$this->captureKeepingAuthorization($order, $logger)) {
-                        die($this->module->l('Liability shift is false, capture failed, order left authorized', self::FILE_NAME));
+                        exit($this->module->l('Liability shift is false, capture failed, order left authorized', self::FILE_NAME));
                     }
 
                     $logger->debug(sprintf('%s - Liability shift is false, capturing order', self::FILE_NAME), [
@@ -213,18 +214,18 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                         ],
                     ]);
 
-                    die($this->module->l('Liability shift is false, capturing order', self::FILE_NAME));
+                    exit($this->module->l('Liability shift is false, capturing order', self::FILE_NAME));
                 }
             }
 
-            //NOTE to get latest information possible and not override new information.
+            // NOTE to get latest information possible and not override new information.
             $order = new Order($orderId);
             $paymentMethod = $assertResponseBody->getPaymentMeans()->getBrand()->getPaymentMethod();
 
             // if payment does not support order capture, it means it always auto-captures it (at least with accountToAccount payment),
             // so in this case if status comes back "captured" we just update the order state accordingly
-            if (!SaferPayConfig::supportsOrderCapture($paymentMethod) &&
-                $transactionStatus === TransactionStatus::CAPTURED
+            if (!SaferPayConfig::supportsOrderCapture($paymentMethod)
+                && $transactionStatus === TransactionStatus::CAPTURED
             ) {
                 $logger->debug(sprintf('%s - order completed', self::FILE_NAME), [
                     'context' => [
@@ -239,9 +240,9 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                 return;
             }
 
-            if (SaferPayConfig::supportsOrderCapture($paymentMethod) &&
-                (int) Configuration::get(SaferPayConfig::PAYMENT_BEHAVIOR) === SaferPayConfig::DEFAULT_PAYMENT_BEHAVIOR_CAPTURE &&
-                $transactionStatus !== TransactionStatus::CAPTURED
+            if (SaferPayConfig::supportsOrderCapture($paymentMethod)
+                && (int) Configuration::get(SaferPayConfig::PAYMENT_BEHAVIOR) === SaferPayConfig::DEFAULT_PAYMENT_BEHAVIOR_CAPTURE
+                && $transactionStatus !== TransactionStatus::CAPTURED
             ) {
                 $logger->debug(sprintf('%s - order captured', self::FILE_NAME), [
                     'context' => [
@@ -254,7 +255,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
         } catch (AuthorizedAmountMismatchException $e) {
             // The order stays in Payment error for the merchant, the declined handling below would overwrite it.
             $this->releaseLock();
-            die($this->module->l('Authorized amount does not match the order total', self::FILE_NAME));
+            exit($this->module->l('Authorized amount does not match the order total', self::FILE_NAME));
         } catch (Exception $e) {
             /** @var SaferPayNotificationFailureClassifier $failureClassifier */
             $failureClassifier = $this->module->getService(SaferPayNotificationFailureClassifier::class);
@@ -273,7 +274,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
 
                 $this->releaseLock();
 
-                die($this->module->l('Payment authorized, follow-up step failed', self::FILE_NAME));
+                exit($this->module->l('Payment authorized, follow-up step failed', self::FILE_NAME));
             }
 
             if (!$failureClassifier->isDefinitiveDecline($e)) {
@@ -290,7 +291,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
                 $this->releaseLock();
                 http_response_code(500);
 
-                die($this->module->l('Payment outcome could not be confirmed, please retry', self::FILE_NAME));
+                exit($this->module->l('Payment outcome could not be confirmed, please retry', self::FILE_NAME));
             }
 
             $logger->debug($e->getMessage(), [
@@ -306,10 +307,10 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
             $orderId = (int) $order->id;
 
             if ($orderId) {
-                $saferPayCapturedStatus = (int) Configuration::get(\Invertus\SaferPay\Config\SaferPayConfig::SAFERPAY_PAYMENT_COMPLETED);
+                $saferPayCapturedStatus = (int) Configuration::get(SaferPayConfig::SAFERPAY_PAYMENT_COMPLETED);
 
                 if ((int) $order->current_state === $saferPayCapturedStatus) {
-                    die($this->module->l('Order already created', self::FILE_NAME));
+                    exit($this->module->l('Order already created', self::FILE_NAME));
                 }
 
                 // Saferpay confirmed the transaction was declined
@@ -331,7 +332,7 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
 
                 $saferPayOrder->update();
                 $this->releaseLock();
-                die($this->module->l('canceled'));
+                exit($this->module->l('canceled'));
             }
 
             /** @var LoggerInterface $logger */
@@ -345,12 +346,12 @@ class SaferPayOfficialNotifyModuleFrontController extends AbstractSaferPayContro
 
             $this->releaseLock();
 
-            die($this->module->l($e->getMessage(), self::FILE_NAME));
+            exit($this->module->l($e->getMessage(), self::FILE_NAME));
         }
 
         $logger->debug(sprintf('%s - Controller action ended', self::FILE_NAME));
 
-        die($this->module->l('Success', self::FILE_NAME));
+        exit($this->module->l('Success', self::FILE_NAME));
     }
 
     /**

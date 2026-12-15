@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -24,15 +25,13 @@
 namespace Invertus\SaferPay\Tests\Unit\Adapter;
 
 use Configuration as PrestaShopConfiguration;
-use Db;
-use DbQuery;
 use Invertus\SaferPay\Adapter\Configuration;
 use Invertus\SaferPay\Adapter\LegacyContext;
 use Invertus\SaferPay\Tests\Unit\Tools\UnitTestCase;
 
 class ConfigurationTest extends UnitTestCase
 {
-    const KEY = 'SAFERPAY_UNIT_TEST_RAW_VALUE';
+    public const KEY = 'SAFERPAY_UNIT_TEST_RAW_VALUE';
 
     protected function tearDown()
     {
@@ -82,11 +81,11 @@ class ConfigurationTest extends UnitTestCase
 
     private function getStoredValue()
     {
-        $query = new DbQuery();
+        $query = new \DbQuery();
         $query->select('value');
         $query->from('configuration');
         $query->where('name = "' . pSQL(self::KEY) . '"');
 
-        return Db::getInstance()->getValue($query, false);
+        return \Db::getInstance()->getValue($query, false);
     }
 }

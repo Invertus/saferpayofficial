@@ -11,13 +11,12 @@ use Invertus\SaferPay\Core\Order\Verification\CanSendOrderConfirmationEmail;
 use Invertus\SaferPay\Repository\OrderHistoryRepository;
 use Invertus\SaferPay\Service\SaferPayMailService;
 use Invertus\SaferPay\Tests\Unit\Tools\UnitTestCase;
-use Order;
 
 class SendOrderConfirmationEmailActionTest extends UnitTestCase
 {
-    const AUTHORIZED_STATE_ID = 30;
-    const COMPLETED_STATE_ID = 31;
-    const AWAITING_STATE_ID = 23;
+    public const AUTHORIZED_STATE_ID = 30;
+    public const COMPLETED_STATE_ID = 31;
+    public const AWAITING_STATE_ID = 23;
 
     private $configuration;
     private $canSendOrderConfirmationEmail;
@@ -111,7 +110,7 @@ class SendOrderConfirmationEmailActionTest extends UnitTestCase
 
     private function createOrder($module)
     {
-        $order = new Order();
+        $order = new \Order();
         $order->id = 15;
         $order->id_shop = 1;
         $order->module = $module;

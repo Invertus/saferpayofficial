@@ -10,7 +10,6 @@ use Invertus\SaferPay\Core\Order\Verification\CanSendOrderConfirmationEmail;
 use Invertus\SaferPay\Repository\OrderRepositoryInterface;
 use Invertus\SaferPay\Service\SaferPayEmailTemplateControlService;
 use Invertus\SaferPay\Tests\Unit\Tools\UnitTestCase;
-use Order;
 
 class SaferPayEmailTemplateControlServiceTest extends UnitTestCase
 {
@@ -123,7 +122,7 @@ class SaferPayEmailTemplateControlServiceTest extends UnitTestCase
         );
     }
 
-    private function createServiceForOrder(Order $order, $templateEnabled, $orderStatePaid)
+    private function createServiceForOrder(\Order $order, $templateEnabled, $orderStatePaid)
     {
         $orderRepository = $this->createMock(OrderRepositoryInterface::class);
         $orderRepository->method('findOneByCartId')->with(6)->willReturn($order);
@@ -139,7 +138,7 @@ class SaferPayEmailTemplateControlServiceTest extends UnitTestCase
 
     private function createSaferPayOrder($currentState)
     {
-        $order = new Order();
+        $order = new \Order();
         $order->id = 6;
         $order->id_shop = 1;
         $order->module = 'saferpayofficial';

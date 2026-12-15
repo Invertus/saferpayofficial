@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -23,10 +24,6 @@
 
 namespace Invertus\SaferPay\Validation;
 
-use Cart;
-use Order;
-use Validate;
-
 if (!defined('_PS_VERSION_')) {
     exit;
 }
@@ -34,15 +31,15 @@ if (!defined('_PS_VERSION_')) {
 class OrderBelongsToCartValidation
 {
     /**
-     * @param Order $order
-     * @param Cart $cart
+     * @param \Order $order
+     * @param \Cart $cart
      * @param string $moduleName
      *
      * @return bool
      */
-    public function validate(Order $order, Cart $cart, $moduleName)
+    public function validate(\Order $order, \Cart $cart, $moduleName)
     {
-        if (!Validate::isLoadedObject($order) || !Validate::isLoadedObject($cart)) {
+        if (!\Validate::isLoadedObject($order) || !\Validate::isLoadedObject($cart)) {
             return false;
         }
 

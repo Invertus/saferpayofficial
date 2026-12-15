@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -21,7 +22,6 @@
  *@license   SIX Payment Services
  */
 
-
 namespace Invertus\SaferPay\Utility;
 
 if (!defined('_PS_VERSION_')) {
@@ -30,7 +30,7 @@ if (!defined('_PS_VERSION_')) {
 
 class LogDataUtility
 {
-    const CREDENTIAL_KEYS = ['authorization'];
+    public const CREDENTIAL_KEYS = ['authorization'];
 
     /**
      * @param array $data

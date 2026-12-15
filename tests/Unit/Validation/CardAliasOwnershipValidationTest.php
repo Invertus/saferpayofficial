@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -25,7 +26,6 @@ namespace Invertus\SaferPay\Tests\Unit\Validation;
 
 use Invertus\SaferPay\Validation\CardAliasOwnershipValidation;
 use PHPUnit\Framework\TestCase;
-use SaferPayCardAlias;
 
 class CardAliasOwnershipValidationTest extends TestCase
 {
@@ -59,7 +59,7 @@ class CardAliasOwnershipValidationTest extends TestCase
 
     private function cardAlias($cardAliasId, $customerId)
     {
-        $cardAlias = new SaferPayCardAlias();
+        $cardAlias = new \SaferPayCardAlias();
         $cardAlias->id = $cardAliasId;
         $cardAlias->id_customer = $customerId;
 

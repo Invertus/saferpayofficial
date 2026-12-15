@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -24,7 +25,6 @@
 namespace Invertus\SaferPay\Service;
 
 use Invertus\SaferPay\Repository\SaferPayOrderRepository;
-use SaferPayOrder;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -37,7 +37,7 @@ if (!defined('_PS_VERSION_')) {
  */
 class PendingPaymentPageProvider
 {
-    const REUSE_WINDOW_SECONDS = 600;
+    public const REUSE_WINDOW_SECONDS = 600;
 
     /** @var SaferPayOrderRepository */
     private $saferPayOrderRepository;
@@ -71,7 +71,7 @@ class PendingPaymentPageProvider
         );
     }
 
-    private function getReusableUrl(SaferPayOrder $saferPayOrder): string
+    private function getReusableUrl(\SaferPayOrder $saferPayOrder): string
     {
         if (!$saferPayOrder->id || empty($saferPayOrder->redirect_url)) {
             return '';

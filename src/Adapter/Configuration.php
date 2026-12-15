@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -24,7 +25,6 @@
 namespace Invertus\SaferPay\Adapter;
 
 use Configuration as PrestaShopConfiguration;
-use Db;
 use Shop;
 
 if (!defined('_PS_VERSION_')) {
@@ -33,7 +33,6 @@ if (!defined('_PS_VERSION_')) {
 
 class Configuration
 {
-
     /**
      * @var LegacyContext
      */
@@ -48,6 +47,7 @@ class Configuration
      * @param string $id
      * @param $value
      * @param int|null $shopId
+     *
      * @return void
      */
     public function set($id, $value, $shopId = null)
@@ -68,6 +68,7 @@ class Configuration
      * @param string $id
      * @param string $value
      * @param int|null $shopId
+     *
      * @return void
      */
     public function setRaw($id, $value, $shopId = null)
@@ -78,15 +79,15 @@ class Configuration
 
         $this->set($id, $value, $shopId);
 
-        $idShop = Shop::isFeatureActive() ? (int) $shopId : Shop::getContextShopID(true);
-        $idShopGroup = Shop::getContextShopGroupID(true);
+        $idShop = \Shop::isFeatureActive() ? (int) $shopId : \Shop::getContextShopID(true);
+        $idShopGroup = \Shop::getContextShopGroupID(true);
         $configurationId = (int) PrestaShopConfiguration::getIdByName($id, $idShopGroup, $idShop);
 
         if (!$configurationId) {
             return;
         }
 
-        Db::getInstance()->update(
+        \Db::getInstance()->update(
             'configuration',
             [
                 'value' => pSQL($value, true),
@@ -99,6 +100,7 @@ class Configuration
     /**
      * @param string $id
      * @param int|null $shopId
+     *
      * @return false|string|null
      */
     public function get($id, $shopId = null)
@@ -115,6 +117,7 @@ class Configuration
     /**
      * @param string $id
      * @param int|null $shopId
+     *
      * @return bool
      */
     public function getAsBoolean($id, $shopId = null)
@@ -131,6 +134,7 @@ class Configuration
     /**
      * @param string $id
      * @param int|null $shopId
+     *
      * @return int
      */
     public function getAsInteger($id, $shopId = null)

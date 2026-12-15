@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -97,6 +98,7 @@ class ApiRequestTest extends TestCase
      * first. Saferpay calls must not go through that class at all.
      *
      * @runInSeparateProcess
+     *
      * @preserveGlobalState disabled
      */
     public function testRequestsDoNotUseAnotherModulesUnirestRequestClass()

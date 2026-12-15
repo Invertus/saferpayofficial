@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -35,9 +36,9 @@ if (!defined('_PS_VERSION_')) {
  */
 class CurlHttpClient
 {
-    const USER_AGENT = 'saferpayofficial-prestashop';
+    public const USER_AGENT = 'saferpayofficial-prestashop';
 
-    const MAX_REDIRECTS = 10;
+    public const MAX_REDIRECTS = 10;
 
     /**
      * @param string $url

@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -23,9 +24,6 @@
 
 namespace Invertus\SaferPay\Tests\Unit\Tools;
 
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-
 class Psr4ComplianceTest extends UnitTestCase
 {
     /**
@@ -35,7 +33,7 @@ class Psr4ComplianceTest extends UnitTestCase
     public function testEverySourceClassMatchesItsPath()
     {
         $srcDir = dirname(dirname(dirname(__DIR__))) . DIRECTORY_SEPARATOR . 'src';
-        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($srcDir, RecursiveDirectoryIterator::SKIP_DOTS));
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($srcDir, \RecursiveDirectoryIterator::SKIP_DOTS));
         $mismatches = [];
         $checked = 0;
 

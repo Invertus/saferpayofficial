@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -29,7 +30,6 @@ use Invertus\SaferPay\Adapter\Configuration;
 use Invertus\SaferPay\Config\SaferPayConfig;
 use Invertus\SaferPay\Core\Order\Verification\CanSendOrderConfirmationEmail;
 use Invertus\SaferPay\Repository\OrderRepositoryInterface;
-use Order;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -85,7 +85,7 @@ class SaferPayEmailTemplateControlService implements SaferPayEmailTemplateContro
     }
 
     /**
-     * @return Order|null
+     * @return \Order|null
      */
     private function findSaferPayOrder(array $params)
     {

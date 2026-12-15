@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -23,26 +24,23 @@
 
 namespace Invertus\SaferPay\Tests\Unit\Repository;
 
-use Db;
 use Invertus\SaferPay\Repository\SaferPayRestrictionRepository;
 use Invertus\SaferPay\Service\SaferPayRestrictionCreator;
 use Invertus\SaferPay\Tests\Unit\Tools\UnitTestCase;
-use SaferPayCountry;
-use SaferPayCurrency;
 
 class SaferPayRestrictionRepositoryTest extends UnitTestCase
 {
-    const PAYMENT_NAME = 'SL420_TEST_METHOD';
+    public const PAYMENT_NAME = 'SL420_TEST_METHOD';
 
     protected function tearDown()
     {
-        Db::getInstance()->delete('saferpay_country', 'payment_name = "' . pSQL(self::PAYMENT_NAME) . '"');
-        Db::getInstance()->delete('saferpay_currency', 'payment_name = "' . pSQL(self::PAYMENT_NAME) . '"');
+        \Db::getInstance()->delete('saferpay_country', 'payment_name = "' . pSQL(self::PAYMENT_NAME) . '"');
+        \Db::getInstance()->delete('saferpay_currency', 'payment_name = "' . pSQL(self::PAYMENT_NAME) . '"');
     }
 
     public function testSelectedCountryIdsAreIntegers()
     {
-        $country = new SaferPayCountry();
+        $country = new \SaferPayCountry();
         $country->payment_name = self::PAYMENT_NAME;
         $country->id_country = 19;
         $country->add();
@@ -57,7 +55,7 @@ class SaferPayRestrictionRepositoryTest extends UnitTestCase
 
     public function testSelectedCurrencyIdsAreIntegers()
     {
-        $currency = new SaferPayCurrency();
+        $currency = new \SaferPayCurrency();
         $currency->payment_name = self::PAYMENT_NAME;
         $currency->id_currency = 1;
         $currency->add();
@@ -72,7 +70,7 @@ class SaferPayRestrictionRepositoryTest extends UnitTestCase
 
     public function testAllCurrenciesRowIsReturnedAsZero()
     {
-        $currency = new SaferPayCurrency();
+        $currency = new \SaferPayCurrency();
         $currency->payment_name = self::PAYMENT_NAME;
         $currency->all_currencies = 1;
         $currency->add();

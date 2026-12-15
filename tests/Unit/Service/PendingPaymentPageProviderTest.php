@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -26,11 +27,10 @@ namespace Invertus\SaferPay\Tests\Unit\Service;
 use Invertus\SaferPay\Repository\SaferPayOrderRepository;
 use Invertus\SaferPay\Service\PendingPaymentPageProvider;
 use Invertus\SaferPay\Tests\Unit\Tools\UnitTestCase;
-use SaferPayOrder;
 
 class PendingPaymentPageProviderTest extends UnitTestCase
 {
-    const PAYMENT_PAGE = 'https://test.saferpay.com/vt2/api/PaymentPage/1/2/token';
+    public const PAYMENT_PAGE = 'https://test.saferpay.com/vt2/api/PaymentPage/1/2/token';
 
     public function testItReturnsThePaymentPageOfTheCartWhenTheCartIsKnown()
     {
@@ -76,7 +76,7 @@ class PendingPaymentPageProviderTest extends UnitTestCase
     public function testItReturnsNothingWhenNoPaymentWasStarted()
     {
         $repository = $this->mockRepository();
-        $repository->method('getByCartId')->willReturn(new SaferPayOrder());
+        $repository->method('getByCartId')->willReturn(new \SaferPayOrder());
         $repository->expects($this->never())->method('getLatestByCustomerIdPlacedAfter');
 
         $provider = new PendingPaymentPageProvider($repository);
@@ -113,7 +113,7 @@ class PendingPaymentPageProviderTest extends UnitTestCase
 
     private function saferPayOrder()
     {
-        $saferPayOrder = new SaferPayOrder();
+        $saferPayOrder = new \SaferPayOrder();
         $saferPayOrder->id = 3;
         $saferPayOrder->redirect_url = self::PAYMENT_PAGE;
 

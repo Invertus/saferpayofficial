@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -36,7 +37,7 @@ if (!defined('_PS_VERSION_')) {
 
 class SendOrderConfirmationEmailAction
 {
-    const MODULE_NAME = 'saferpayofficial';
+    public const MODULE_NAME = 'saferpayofficial';
 
     /** @var Configuration */
     private $configuration;
@@ -63,13 +64,13 @@ class SendOrderConfirmationEmailAction
      * Called before the new state is written to the order history, so the history
      * only holds the earlier states.
      *
-     * @param Order $order
+     * @param \Order $order
      * @param int $newOrderStatusId
      *
      * @throws \PrestaShopDatabaseException
      * @throws \PrestaShopException
      */
-    public function run(Order $order, $newOrderStatusId)
+    public function run(\Order $order, $newOrderStatusId)
     {
         if ($order->module !== self::MODULE_NAME) {
             return;

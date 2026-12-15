@@ -1,4 +1,5 @@
 <?php
+
 /**
  *NOTICE OF LICENSE
  *
@@ -20,7 +21,6 @@
  *@copyright SIX Payment Services
  *@license   SIX Payment Services
  */
-
 
 namespace Invertus\SaferPay\Service\TransactionFlow;
 
@@ -45,7 +45,7 @@ class SaferPayNotificationFailureClassifier
      * Saferpay answers "Requested action failed" with 402. Every other status is about the request
      * or Saferpay itself (400, 401, 403, 5xx...), never about the payment.
      */
-    const HTTP_REQUESTED_ACTION_FAILED = 402;
+    public const HTTP_REQUESTED_ACTION_FAILED = 402;
 
     /**
      * Error names that can come with a failed assert without the payment itself having failed, and
@@ -55,7 +55,7 @@ class SaferPayNotificationFailureClassifier
      * ever succeed for them, and Saferpay advises closing a payment that has no final result after
      * an hour, so the order is marked failed as before rather than left awaiting payment for good.
      */
-    const ERROR_NAMES_NOT_DECLINING_PAYMENT = [
+    public const ERROR_NAMES_NOT_DECLINING_PAYMENT = [
         // Saferpay's own failure, documented with "Try again".
         'INTERNAL_ERROR',
         // The acquirer or processor could not be reached or answered unexpectedly. On a timeout Saferpay
