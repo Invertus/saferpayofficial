@@ -248,3 +248,4 @@
 
 - FO : Fixed issue when double-clicking Pay on the standard checkout left the order in awaiting payment with an emptied cart or showed an error instead of the Saferpay payment page
 - BO : Fixed issue when another installed module shipping a different version of the Unirest HTTP library (e.g. Click to Pay) broke the settings page, the credentials check and order capture
+- FO : Fixed issue when anyone could set another customer's order to "authorization failed" or remove another customer's saved card
