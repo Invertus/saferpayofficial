@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fe3cacd06a2160440dea16f2656d70f0",
+    "content-hash": "ef3382aceec889e2298d60e54772d74c",
     "packages": [
         {
             "name": "invertus/knapsack",
