@@ -25,8 +25,10 @@ declare(strict_types=1);
 
 namespace Invertus\SaferPay\Service;
 
-use Configuration;
+use Invertus\SaferPay\Adapter\Configuration;
 use Invertus\SaferPay\Config\SaferPayConfig;
+use Invertus\SaferPay\Core\Order\Verification\CanSendOrderConfirmationEmail;
+use Invertus\SaferPay\Repository\OrderRepositoryInterface;
 use Order;
 
 if (!defined('_PS_VERSION_')) {
@@ -35,14 +37,35 @@ if (!defined('_PS_VERSION_')) {
 
 class SaferPayEmailTemplateControlService implements SaferPayEmailTemplateControlServiceInterface
 {
+    private const MODULE_NAME = 'saferpayofficial';
+
     private const CONTROLLED_TEMPLATES = [
         'new_order' => SaferPayConfig::SAFERPAY_SEND_NEW_ORDER_MAIL,
         'order_conf' => SaferPayConfig::SAFERPAY_SEND_ORDER_CONF_MAIL,
     ];
 
+    /** @var OrderRepositoryInterface */
+    private $orderRepository;
+    /** @var Configuration */
+    private $configuration;
+    /** @var CanSendOrderConfirmationEmail */
+    private $canSendOrderConfirmationEmail;
+
+    public function __construct(
+        OrderRepositoryInterface $orderRepository,
+        Configuration $configuration,
+        CanSendOrderConfirmationEmail $canSendOrderConfirmationEmail
+    ) {
+        $this->orderRepository = $orderRepository;
+        $this->configuration = $configuration;
+        $this->canSendOrderConfirmationEmail = $canSendOrderConfirmationEmail;
+    }
+
     public function shouldSendEmail(array $params): bool
     {
-        if (!$this->isSaferPayOrder($params)) {
+        $order = $this->findSaferPayOrder($params);
+
+        if (!$order) {
             return true;
         }
 
@@ -50,18 +73,33 @@ class SaferPayEmailTemplateControlService implements SaferPayEmailTemplateContro
             return true;
         }
 
-        return $this->isTemplateEnabled($params['template']);
-    }
-
-    private function isSaferPayOrder(array $params): bool
-    {
-        if (!isset($params['cart'])) {
+        if (!$this->isTemplateEnabled($params['template'], (int) $order->id_shop)) {
             return false;
         }
 
-        $order = Order::getByCartId($params['cart']->id);
+        if ($params['template'] === 'order_conf') {
+            return $this->canSendOrderConfirmationEmail->verify((int) $order->current_state);
+        }
 
-        return $order && $order->module === 'saferpayofficial';
+        return true;
+    }
+
+    /**
+     * @return Order|null
+     */
+    private function findSaferPayOrder(array $params)
+    {
+        if (!isset($params['cart'])) {
+            return null;
+        }
+
+        $order = $this->orderRepository->findOneByCartId($params['cart']->id);
+
+        if (!$order || $order->module !== self::MODULE_NAME) {
+            return null;
+        }
+
+        return $order;
     }
 
     private function isControlledTemplate(string $template): bool
@@ -69,10 +107,10 @@ class SaferPayEmailTemplateControlService implements SaferPayEmailTemplateContro
         return isset(self::CONTROLLED_TEMPLATES[$template]);
     }
 
-    private function isTemplateEnabled(string $template): bool
+    private function isTemplateEnabled(string $template, int $shopId): bool
     {
         $configKey = self::CONTROLLED_TEMPLATES[$template];
 
-        return (bool) Configuration::get($configKey);
+        return (bool) $this->configuration->get($configKey, $shopId);
     }
 }

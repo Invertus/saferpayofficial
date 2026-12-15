@@ -33,23 +33,18 @@ class CanSendOrderConfirmationEmail
 {
     public function verify($orderStatusId)
     {
-        if (!$this->isOrderStatusValid($orderStatusId)) {
-            return false;
-        }
-
-        return true;
+        return in_array((int) $orderStatusId, $this->getOrderStatusIds(), true);
     }
 
-    private function isOrderStatusValid($orderStatusId)
+    /**
+     * @return int[] order states that mean Saferpay has authorized or captured the payment
+     */
+    public function getOrderStatusIds()
     {
-        if ((int) \Configuration::get(SaferPayConfig::SAFERPAY_PAYMENT_AUTHORIZED) === (int) $orderStatusId) {
-            return true;
-        }
-
-        if ((int) \Configuration::get(SaferPayConfig::STATUS_PS_OS_OUTOFSTOCK_PAID) === (int) $orderStatusId) {
-            return true;
-        }
-
-        return false;
+        return [
+            (int) \Configuration::get(SaferPayConfig::SAFERPAY_PAYMENT_AUTHORIZED),
+            (int) \Configuration::get(SaferPayConfig::SAFERPAY_PAYMENT_COMPLETED),
+            (int) \Configuration::get(SaferPayConfig::STATUS_PS_OS_OUTOFSTOCK_PAID),
+        ];
     }
 }

@@ -61,6 +61,7 @@ class SaferPayConfig
         'actionAdminControllerSetMedia',
         'actionObjectOrderPaymentAddAfter',
         'displayOrderConfirmation',
+        'actionOrderStatusPostUpdate',
     ];
 
     const PAYMENT_METHODS = [

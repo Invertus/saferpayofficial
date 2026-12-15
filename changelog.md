@@ -261,3 +261,4 @@
 - FO : Fixed issue when an order with out of stock products stayed "On backorder (not paid)" after Saferpay confirmed the payment
 - BO : Fixed issue when payment method country and currency restrictions were shown as "All" in the settings and a save replaced or removed them
 - BO : Added a warning on enabled payment methods with no country or currency selected, since they are not shown at checkout
+- FO : Fixed issue when the order confirmation email was sent as soon as the shopper clicked Pay, before paying, and never after the payment was authorized
