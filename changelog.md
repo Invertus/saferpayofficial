@@ -254,3 +254,4 @@
 - Removed the PHP integration test that could not run and paused the old browser test workflows until they are rebuilt
 - BO : Fixed issue when an API password containing "<" was saved with characters missing, so Saferpay rejected the credentials
 - FO : Fixed issue when a shopper who added products to the cart while the Saferpay payment page was open got an order for the full cart with only the original amount paid, for shops that create the order after authorization
+- Removed development and test files from the module zip
