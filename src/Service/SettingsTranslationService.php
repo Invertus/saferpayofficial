@@ -163,8 +163,11 @@ class SettingsTranslationService
             'countries' => $this->module->l('Countries', self::FILE_NAME),
             'currencies' => $this->module->l('Currencies', self::FILE_NAME),
             'selectCountries' => $this->module->l('Select countries', self::FILE_NAME),
+            'hiddenAtCheckout' => $this->module->l('Not shown at checkout: select at least one country and one currency.', self::FILE_NAME),
             'selectCurrencies' => $this->module->l('Select currencies', self::FILE_NAME),
             'select' => $this->module->l('Select', self::FILE_NAME),
+            'allCountries' => $this->module->l('All countries', self::FILE_NAME),
+            'allCurrencies' => $this->module->l('All currencies', self::FILE_NAME),
             'noPaymentMethods' => $this->module->l('No payment methods available. Please configure your API credentials first.', self::FILE_NAME),
         ];
     }

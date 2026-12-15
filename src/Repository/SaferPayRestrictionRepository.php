@@ -67,7 +67,7 @@ class SaferPayRestrictionRepository
                 $resource = $db->query($query);
                 $result = [];
                 while ($row = $db->nextRow($resource)) {
-                    $result[] = $row['id_country'];
+                    $result[] = (int) $row['id_country'];
                 }
                 break;
             case SaferPayRestrictionCreator::RESTRICTION_CURRENCY:
@@ -79,7 +79,7 @@ class SaferPayRestrictionRepository
                 $resource = $db->query($query);
                 $result = [];
                 while ($row = $db->nextRow($resource)) {
-                    $result[] = $row['id_currency'];
+                    $result[] = (int) $row['id_currency'];
                 }
                 break;
             default:

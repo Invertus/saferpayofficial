@@ -68,7 +68,7 @@ class SaferPayRestrictionCreator
             }
         }
         if (!$restrictions) {
-            return true;
+            return (bool) $success;
         }
 
         foreach ($restrictions as $restriction) {

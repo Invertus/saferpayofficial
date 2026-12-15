@@ -259,3 +259,5 @@
 - BO/FO : Removed the Invoice payment method, which Saferpay no longer accepts on its payment page, so shoppers can no longer pick it and get a failed payment
 - FO : Fixed issue when one temporary Saferpay error marked a paid order as "Order authorization failed by Saferpay" and Saferpay was not asked to send the payment notification again, and when a failed capture did the same to an already authorized order
 - FO : Fixed issue when an order with out of stock products stayed "On backorder (not paid)" after Saferpay confirmed the payment
+- BO : Fixed issue when payment method country and currency restrictions were shown as "All" in the settings and a save replaced or removed them
+- BO : Added a warning on enabled payment methods with no country or currency selected, since they are not shown at checkout

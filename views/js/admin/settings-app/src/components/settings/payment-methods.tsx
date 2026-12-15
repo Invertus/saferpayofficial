@@ -6,26 +6,49 @@ import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Wallet, ChevronDown, Search, Loader2 } from 'lucide-react'
+import { Wallet, ChevronDown, Search, Loader2, AlertCircle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { useSettings } from '@/context/settings-context'
 import { toast } from '@/hooks/use-toast'
 import { t } from '@/utils/translations'
+import type { PaymentMethodData } from '@/types'
 
 // Module-level so tab switches (which remount the component) don't re-toast.
 let fetchFailedToastShown = false
+
+const ALL_VALUE = 0
+
+// A method switched on with nothing selected would stay hidden at checkout, so it starts
+// with "All" selected. Lists the merchant already set are left as they are.
+function enableUpdates(method: PaymentMethodData, enabled: boolean): Partial<PaymentMethodData> {
+  if (!enabled) {
+    return { enabled }
+  }
+
+  return {
+    enabled,
+    countries: method.countries.length === 0 ? [ALL_VALUE] : method.countries,
+    currencies: method.currencies.length === 0 ? [ALL_VALUE] : method.currencies,
+  }
+}
+
+function isHiddenAtCheckout(method: PaymentMethodData): boolean {
+  return method.enabled && (method.countries.length === 0 || method.currencies.length === 0)
+}
 
 function MultiSelect({
   options,
   selected,
   onChange,
   placeholder,
+  allLabel,
   label,
 }: {
   options: Array<{ id: number; name: string }>
   selected: number[]
   onChange: (values: number[]) => void
   placeholder: string
+  allLabel: string
   label: string
 }) {
   const [search, setSearch] = useState('')
@@ -35,14 +58,14 @@ function MultiSelect({
     [options, search],
   )
 
-  const ALL_VALUE = 0
+  const optionIds = useMemo(() => new Set(options.map((o) => o.id)), [options])
+
+  const isAll = selected.includes(ALL_VALUE)
 
   const validSelected = useMemo(
-    () => selected.filter((s) => s !== ALL_VALUE && options.some((o) => o.id === s)),
-    [selected, options],
+    () => selected.filter((s) => s !== ALL_VALUE && optionIds.has(s)),
+    [selected, optionIds],
   )
-
-  const isAll = selected.includes(ALL_VALUE) || validSelected.length === 0
 
   const toggle = useCallback(
     (value: number) => {
@@ -50,13 +73,13 @@ function MultiSelect({
         onChange([ALL_VALUE])
         return
       }
-      const base = isAll ? [] : validSelected
+      const base = isAll ? [] : selected
       const next = base.includes(value)
         ? base.filter((s) => s !== value)
         : [...base, value]
-      onChange(next.length === 0 ? [ALL_VALUE] : next)
+      onChange(next.some((s) => optionIds.has(s)) ? next : [ALL_VALUE])
     },
-    [validSelected, isAll, onChange],
+    [selected, isAll, optionIds, onChange],
   )
 
   return (
@@ -65,11 +88,11 @@ function MultiSelect({
         <button
           type="button"
           className="sp-flex sp-min-h-[36px] sp-w-full sp-items-center sp-justify-between sp-rounded-md sp-border sp-border-border sp-bg-card sp-px-3 sp-py-1.5 sp-text-left sp-text-sm sp-transition-colors hover:sp-bg-secondary/50 focus-visible:sp-outline-none focus-visible:sp-ring-2 focus-visible:sp-ring-ring"
-          aria-label={isAll ? `${label}: ${placeholder.replace(/^Select\s+/i, 'All ')}` : validSelected.length === 0 ? `${label}: ${placeholder}` : `${label}: ${validSelected.length} ${t('selected')}`}
+          aria-label={isAll ? `${label}: ${allLabel}` : validSelected.length === 0 ? `${label}: ${placeholder}` : `${label}: ${validSelected.length} ${t('selected')}`}
         >
           {isAll ? (
             <Badge variant="secondary" className="sp-text-xs sp-font-normal">
-              {placeholder.replace(/^Select\s+/i, 'All ')}
+              {allLabel}
             </Badge>
           ) : validSelected.length === 0 ? (
             <span className="sp-text-muted-foreground">{placeholder}</span>
@@ -220,7 +243,7 @@ export function PaymentMethods() {
                   <div className="sp-flex sp-justify-center">
                     <Switch
                       checked={method.enabled}
-                      onCheckedChange={(checked) => updatePaymentMethod(method.name, { enabled: checked })}
+                      onCheckedChange={(checked) => updatePaymentMethod(method.name, enableUpdates(method, checked))}
                       aria-label={`${t('enable')} ${method.displayName}`}
                     />
                   </div>
@@ -238,6 +261,7 @@ export function PaymentMethods() {
                     selected={method.countries}
                     onChange={(countries) => updatePaymentMethod(method.name, { countries })}
                     placeholder={t('selectCountries')}
+                    allLabel={t('allCountries')}
                     label={`${t('countries')} ${method.displayName}`}
                   />
 
@@ -246,6 +270,7 @@ export function PaymentMethods() {
                     selected={method.currencies}
                     onChange={(currencies) => updatePaymentMethod(method.name, { currencies })}
                     placeholder={t('selectCurrencies')}
+                    allLabel={t('allCurrencies')}
                     label={`${t('currencies')} ${method.displayName}`}
                   />
                 </div>
@@ -256,7 +281,7 @@ export function PaymentMethods() {
                     <span className="sp-text-sm sp-font-medium">{method.displayName}</span>
                     <Switch
                       checked={method.enabled}
-                      onCheckedChange={(checked) => updatePaymentMethod(method.name, { enabled: checked })}
+                      onCheckedChange={(checked) => updatePaymentMethod(method.name, enableUpdates(method, checked))}
                       aria-label={`${t('enable')} ${method.displayName}`}
                     />
                   </div>
@@ -280,6 +305,7 @@ export function PaymentMethods() {
                         selected={method.countries}
                         onChange={(countries) => updatePaymentMethod(method.name, { countries })}
                         placeholder={t('select')}
+                        allLabel={t('allCountries')}
                         label={`${t('countries')} ${method.displayName}`}
                       />
                     </div>
@@ -290,11 +316,19 @@ export function PaymentMethods() {
                         selected={method.currencies}
                         onChange={(currencies) => updatePaymentMethod(method.name, { currencies })}
                         placeholder={t('select')}
+                        allLabel={t('allCurrencies')}
                         label={`${t('currencies')} ${method.displayName}`}
                       />
                     </div>
                   </div>
                 </div>
+
+                {isHiddenAtCheckout(method) && (
+                  <div role="status" className="sp-mt-3 sp-flex sp-items-center sp-gap-2 sp-rounded-lg sp-px-4 sp-py-2 sp-text-sm sp-bg-amber-50 sp-text-amber-800 sp-border sp-border-amber-200">
+                    <AlertCircle className="sp-h-4 sp-w-4 sp-shrink-0" aria-hidden="true" />
+                    <span>{t('hiddenAtCheckout')}</span>
+                  </div>
+                )}
               </div>
             ))}
 
