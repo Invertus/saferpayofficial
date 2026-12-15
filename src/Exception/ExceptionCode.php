@@ -34,6 +34,7 @@ class ExceptionCode
     const PAYMENT_FAILED_TO_FIND_CART = 5001;
     const PAYMENT_FAILED_TO_CREATE_ORDER = 5002;
     const CANNOT_USE_CARD = 5003;
+    const PAYMENT_AUTHORIZED_AMOUNT_MISMATCH = 5004;
 
     // Any other unhandled codes should start with 9***
     const UNKNOWN_ERROR = 9001;
