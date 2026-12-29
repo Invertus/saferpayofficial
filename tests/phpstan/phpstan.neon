@@ -7,7 +7,6 @@ parameters:
   paths:
     - ../..
   excludePaths:
-    - ../../cypress
     - ../../node_modules (?)
     - ../../tests
     - ../../var

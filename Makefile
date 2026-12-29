@@ -171,7 +171,7 @@ prepare-zip: build-react
 	find vendor -mindepth 3 -type f \( -name '.*' -o -name 'phpunit.xml*' -o -name 'phpcs.xml*' -o -name composer.lock -o -name Makefile \) -delete
 	composer dump-autoload --no-dev --optimize --classmap-authoritative
 	cp .github/.htaccess vendor/.htaccess
-	rm -rf .git .github tests .php-cs-fixer.dist.php Makefile cypress* docker-compose*.yml package.json package-lock.json .docker README.md MAINTAINERS.md .gitignore .php_cs.dist browserstack.json views/js/admin/settings-app
+	rm -rf .git .github tests .php-cs-fixer.dist.php Makefile docker-compose*.yml .docker README.md MAINTAINERS.md .gitignore .php_cs.dist views/js/admin/settings-app
 	# The Addons validator requires an index.php in every shipped directory
 	find . -type d | while read -r dir; do [ -f "$$dir/index.php" ] || cp index.php "$$dir/index.php"; done
 	mkdir $(MODULE_NAME)
